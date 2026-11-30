@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, FolderKanban, Leaf, Lightbulb, Plus, RefreshCw, Target, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, FolderKanban, Leaf, Lightbulb, MessageCircle, Plus, RefreshCw, Target, Trophy } from "lucide-react";
 import { getSDG } from "../../../services/sdg.service";
 import { useAuth } from "../../../hooks/useAuth";
 import type { SDG } from "../../../types";
@@ -62,10 +62,11 @@ export default function SDGDetailPage() {
 			</aside>
 		</div>
 
-		<section className="mt-9"><div className="mb-4"><p className="text-xs font-bold uppercase tracking-widest text-[#789087]">Explore SustainX</p><h2 className="mt-1 text-2xl font-black text-[#153426]">Related modules</h2></div><div className="grid gap-4 md:grid-cols-3">
+		<section className="mt-9"><div className="mb-4"><p className="text-xs font-bold uppercase tracking-widest text-[#789087]">Explore SustainX</p><h2 className="mt-1 text-2xl font-black text-[#153426]">Related modules</h2></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 			<ModuleLink href="/ecoguard" icon={Leaf} title="EcoGuard" description="Explore tree planting, water conservation and biodiversity activities." />
 			<ModuleLink href={`/challenges?sdg=${data.id}`} icon={Trophy} title="Challenges" description="Find active challenges connected to this goal." />
 			<ModuleLink href={`/projects?sdg=${data.id}`} icon={FolderKanban} title="Impact projects" description="Discover community projects advancing this goal." />
+			<ModuleLink href={isAuthenticated ? `/chat?sdgId=${data.id}` : `/login?next=${encodeURIComponent(`/chat?sdgId=${data.id}`)}`} icon={MessageCircle} title="SDG community chat" description="Meet members and collaborate with others working on this goal." />
 		</div></section>
 
 		<div className="mt-8 grid gap-5 lg:grid-cols-3">

@@ -1,5 +1,5 @@
 import api from "../lib/api";
-import type { Activity, AdminDashboardData, Certificate, Challenge, ChallengeListResponse, ChallengeStats, ChatConversation, ChatMessage, ChatUser, CommunityReport, CommunityReportListResponse, CommunityReportStats, DashboardData, EnvironmentalSubmission, EnvironmentalSummary, Project, ProjectEvidence, ProjectListResponse, ProjectStats, Role } from "../types";
+import type { Activity, AdminDashboardData, Certificate, Challenge, ChallengeListResponse, ChallengeStats, ChatConversation, ChatMessage, ChatModerationReport, ChatUser, CommunityReport, CommunityReportListResponse, CommunityReportStats, DashboardData, EnvironmentalSubmission, EnvironmentalSummary, Project, ProjectEvidence, ProjectListResponse, ProjectStats, Role } from "../types";
 
 export async function getChallenges(filters?: { status?: string; sdg?: number; sdgId?: number; search?: string; difficulty?: string; sort?: string; page?: number; limit?: number; mine?: boolean; signal?: AbortSignal }) {
 	const { data } = await api.get<ChallengeListResponse | Challenge[]>("/challenges", { params: { ...filters, signal: undefined, ...(filters?.mine ? { mine: "1" } : {}) }, signal: filters?.signal });
@@ -269,13 +269,56 @@ export async function startDirectChat(userId: string) {
 	return data;
 }
 
-export async function startGroupChat(title: string, memberEmails: string[]) {
-	const { data } = await api.post<ChatConversation>("/chat/groups", { title, memberEmails });
+export async function startGroupChat(title: string, memberIds: string[]) {
+	const { data } = await api.post<ChatConversation>("/chat/groups", { title, memberIds });
+	return data;
+}
+
+export async function addChatGroupMembers(conversationId: string, memberIds: string[]) {
+	const { data } = await api.post(`/chat/groups/${encodeURIComponent(conversationId)}/members`, { memberIds });
+	return data;
+}
+
+export async function removeChatGroupMember(conversationId: string, userId: string) {
+	const { data } = await api.delete(`/chat/groups/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(userId)}`);
+	return data;
+}
+
+export async function renameChatGroup(conversationId: string, title: string) {
+	const { data } = await api.patch(`/chat/groups/${encodeURIComponent(conversationId)}`, { title });
+	return data;
+}
+
+export async function muteChatConversation(conversationId: string, muted: boolean) {
+	const { data } = await api.patch(`/chat/conversations/${encodeURIComponent(conversationId)}/mute`, { muted });
+	return data;
+}
+
+export async function uploadChatAttachment(conversationId: string, file: File) {
+	const form = new FormData();
+	form.append("conversationId", conversationId);
+	form.append("file", file);
+	const { data } = await api.post<{ attachment: { id: string; url: string; fileName: string; mimeType: string; size: number } }>("/chat/attachments", form, { headers: { "Content-Type": "multipart/form-data" } });
+	return data.attachment;
+}
+
+export async function getChatModerationReports() {
+	const { data } = await api.get<ChatModerationReport[]>("/chat/admin/reports");
+	return data;
+}
+
+export async function moderateChatReport(reportId: string, action: "DISMISS" | "REMOVE_MESSAGE", note = "") {
+	const { data } = await api.patch(`/chat/admin/reports/${encodeURIComponent(reportId)}`, { action, note });
 	return data;
 }
 
 export async function openCommunityChat() {
 	const { data } = await api.post<ChatConversation>("/chat/community/open");
+	return data;
+}
+
+export async function openSdgChat(sdgNumber: number) {
+	const { data } = await api.post<ChatConversation>(`/chat/sdgs/${encodeURIComponent(sdgNumber)}/open`);
 	return data;
 }
 

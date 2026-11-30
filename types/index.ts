@@ -286,29 +286,36 @@ export interface ChatMessage {
 	content: string;
 	createdAt: string;
 	attachmentUrl?: string;
-	attachmentType?: "IMAGE";
+	attachmentType?: "IMAGE" | "FILE";
+	attachmentName?: string;
+	attachmentMimeType?: string;
+	attachmentSize?: number;
+	deliveredTo?: string[];
 	readBy?: string[];
 	author: {
 		id: string;
 		name: string;
 		role: Role;
+		avatarUrl?: string;
 	};
 }
 
-export type ChatConversationKind = "DIRECT" | "GROUP" | "COMMUNITY" | "PROJECT" | "CHALLENGE";
+export type ChatConversationKind = "DIRECT" | "GROUP" | "COMMUNITY" | "SDG" | "PROJECT" | "CHALLENGE";
 
 export interface ChatConversation {
 	id: string;
 	type: ChatConversationKind;
 	title: string;
+	createdBy?: string;
 	contextId?: string;
 	createdAt: string;
 	updatedAt?: string;
 	lastActivityAt?: string;
 	lastMessage?: ChatMessage | null;
 	unreadCount: number;
+	muted?: boolean;
 	otherUserId?: string;
-	members: Array<{ id: string; name: string; role: Role }>;
+	members: Array<{ id: string; name: string; role: Role; avatarUrl?: string }>;
 }
 
 export interface ChatUser {
@@ -316,6 +323,20 @@ export interface ChatUser {
 	name: string;
 	email: string;
 	role: Role;
+	avatarUrl?: string;
+}
+
+export interface ChatModerationReport {
+	id: string;
+	messageId: string;
+	conversationId: string;
+	reason: string;
+	createdAt: string;
+	content: string;
+	attachmentUrl?: string;
+	conversation: string;
+	reporter: { id: string; name: string; email: string };
+	author: { id: string; name: string; email: string };
 }
 
 export interface Certificate {
