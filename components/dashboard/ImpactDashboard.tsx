@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Activity, ArrowRight, Award, BarChart3, Bell, CheckCircle2, Clock3, Flag, Leaf, LogOut, MessageCircle, Target, Trophy, Users, XCircle } from "lucide-react";
+import { Activity, ArrowRight, Award, BarChart3, Bell, CheckCircle2, Clock3, Flag, Leaf, LogOut, Target, Trophy, Users, XCircle } from "lucide-react";
 import type { AdminDashboardData, DashboardData, Role } from "../../types";
 import ActivityCard from "../activity-card";
 import { ActivityChart, SDGImpactChart } from "../charts";
@@ -51,7 +51,7 @@ function CommunityView({ data }: { data: DashboardData }) {
 	const reportStatuses = data.communityAnalytics.reportsByStatus.map((item) => ({ name: item.status.replaceAll("_", " "), count: item.count }));
 	const monthlyReports = data.communityAnalytics.monthlyReports.map((item) => ({ month: item.month, count: item.reports }));
 	return <>
-		<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Flag} value={stats.reportsSubmitted} label="Reports submitted" /><Metric icon={CheckCircle2} value={stats.reportsResolved} label="Reports resolved" /><Metric icon={Users} value={stats.projects} label="Community projects" /><Metric icon={MessageCircle} value={stats.discussionGroups} label="Group discussions" /></div>
+		<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><Metric icon={Flag} value={stats.reportsSubmitted} label="Reports submitted" /><Metric icon={CheckCircle2} value={stats.reportsResolved} label="Reports resolved" /><Metric icon={Users} value={stats.projects} label="Community projects" /></div>
 		<div className="mt-6 grid gap-5 xl:grid-cols-2"><MonthlyCountChart title="Reports over time" subtitle="Reports you submitted during the last six months" label="Reports" data={monthlyReports} /><StatusBreakdownChart title="Community issue status" subtitle="Current status of your submitted reports" data={reportStatuses} /></div>
 		<div className="mt-6 grid gap-5 xl:grid-cols-2"><ProjectProgressChart data={data.projectProgress} /><EnvironmentalMonthlyChart data={data.environmentalImpact.monthly} /></div>
 		<EnvironmentalTotals data={data.environmentalImpact} />

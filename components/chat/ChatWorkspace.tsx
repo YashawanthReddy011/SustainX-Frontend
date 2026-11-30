@@ -6,6 +6,7 @@ import { ArrowDown, ArrowLeft, Ban, Bell, BellRing, Check, CheckCheck, FileImage
 import type { ChatConversation, ChatMessage, ChatModerationReport, ChatUser } from "../../types";
 import { useAuth } from "../../hooks/useAuth";
 import { getChatSocket } from "../../lib/chat-socket";
+import { createClientId } from "../../lib/client-id";
 import { addChatGroupMembers, blockChatUser, getApiError, getBlockedChatUsers, getChatConversations, getChatMessages, getChatModerationReports, getChatUsers, markChatConversationRead, moderateChatReport, muteChatConversation, openChallengeChat, openCommunityChat, openProjectChat, openSdgChat, removeChatGroupMember, renameChatGroup, reportChatMessage, searchChatMessages, startDirectChat, startGroupChat, unblockChatUser, uploadChatAttachment } from "../../services/platform.service";
 
 type BlockedUser = { id: string; name: string; email: string; blockedAt: string };
@@ -306,7 +307,7 @@ export default function ChatWorkspace() {
 		setSending(true); setError(""); stopTyping();
 		try {
 			if (!pendingSend.current || pendingSend.current.conversationId !== activeId || pendingSend.current.content !== content || pendingSend.current.file !== file) {
-				pendingSend.current = { conversationId: activeId, content, file, clientMessageId: crypto.randomUUID() };
+				pendingSend.current = { conversationId: activeId, content, file, clientMessageId: createClientId() };
 			}
 			const pending = pendingSend.current!;
 			const attachmentId = file ? pending.attachmentId ?? (await uploadChatAttachment(activeId, file)).id : undefined;

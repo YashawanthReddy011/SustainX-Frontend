@@ -17,15 +17,18 @@ import {
 import { useAuth } from "../../hooks/useAuth";
 import { getChatSocket } from "../../lib/chat-socket";
 import { getUnreadChatCount } from "../../services/platform.service";
+import { usePageVisibility } from "../navigation/PageVisibilityProvider";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { isAuthenticated, logout } = useAuth();
   const pathname = usePathname();
+  const { isVisible, fallbackPath } = usePageVisibility();
+  const showChatNavigation = isAuthenticated && !pathname.startsWith("/dashboard");
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    if (!isAuthenticated) { setUnreadCount(0); return; }
+    if (!isAuthenticated || pathname.startsWith("/dashboard")) { setUnreadCount(0); return; }
     let active = true;
     const refreshCount = () => { void getUnreadChatCount().then((count) => { if (active) setUnreadCount(count); }).catch(() => undefined); };
     refreshCount();
@@ -42,13 +45,13 @@ export default function Navbar() {
   useEffect(() => { setOpen(false); }, [pathname]);
 
   const links = [
-    { name: "Home", href: "/" },
-    { name: "SDGs", href: "/sdgs" },
-    { name: "Challenges", href: "/challenges" },
-    { name: "Projects", href: "/projects" },
-    { name: "Community", href: "/community" },
-    { name: "EcoGuard", href: "/ecoguard" },
-  ];
+    { name: "Home", href: "/", pageId: "home" },
+    { name: "SDGs", href: "/sdgs", pageId: "sdgs" },
+    { name: "Challenges", href: "/challenges", pageId: "challenges" },
+    { name: "Projects", href: "/projects", pageId: "projects" },
+    { name: "Community", href: "/community", pageId: "community" },
+    { name: "EcoGuard", href: "/ecoguard", pageId: "ecoguard" },
+  ].filter((link) => isVisible(link.pageId));
   const isActive = (href: string) => href === "/"
     ? pathname === "/"
     : pathname === href || pathname.startsWith(`${href}/`);
@@ -67,7 +70,7 @@ export default function Navbar() {
       <div className="page-container">
         <div className="flex h-[72px] items-center justify-between">
           <Link
-            href="/"
+            href={isVisible("home") ? "/" : fallbackPath}
             className="flex items-center gap-3"
             onClick={() => setOpen(false)}
           >
@@ -102,8 +105,8 @@ export default function Navbar() {
           <div className="hidden items-center gap-3 lg:flex">
             {isAuthenticated ? (
               <>
-                {chatLink}
-                {notificationLink}
+                {showChatNavigation && chatLink}
+                {showChatNavigation && notificationLink}
                 <Link
                   href="/dashboard"
                   aria-current={pathname.startsWith("/dashboard") ? "page" : undefined}
@@ -157,8 +160,8 @@ export default function Navbar() {
 
               {isAuthenticated ? (
                 <>
-                  {chatLink}
-                  {notificationLink}
+                  {showChatNavigation && chatLink}
+                  {showChatNavigation && notificationLink}
                   <Link
                     href="/dashboard"
                     onClick={() => setOpen(false)}

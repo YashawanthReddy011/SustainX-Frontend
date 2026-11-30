@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import Navbar from '../components/navbar';
 import Footer from '../components/footer';
 import RouteBreadcrumbs from '../components/navigation/RouteBreadcrumbs';
+import { PageVisibilityGate, PageVisibilityProvider } from '../components/navigation/PageVisibilityProvider';
 import { AuthProvider } from '../hooks/useAuth';
 
 export const metadata: Metadata = {
@@ -22,12 +23,14 @@ export default function RootLayout({
     <html lang="en">
       <body>
 		<AuthProvider>
+		<PageVisibilityProvider>
 			<Navbar />
 			<RouteBreadcrumbs />
 
-        	<main>{children}</main>
+        	<main><PageVisibilityGate>{children}</PageVisibilityGate></main>
 
         	<Footer />
+		</PageVisibilityProvider>
 		</AuthProvider>
       </body>
     </html>

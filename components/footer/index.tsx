@@ -1,7 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { Leaf, ArrowUpRight } from "lucide-react";
+import { usePageVisibility } from "../navigation/PageVisibilityProvider";
 
 export default function Footer() {
+	const { isVisible } = usePageVisibility();
+	const platformLinks = [
+		{ label: "SDG Learning", href: "/sdgs", pageId: "sdgs" },
+		{ label: "Challenges", href: "/challenges", pageId: "challenges" },
+		{ label: "Projects", href: "/projects", pageId: "projects" },
+		{ label: "Impact Map", href: "/impact-map", pageId: "impact-map" },
+		{ label: "Community", href: "/community", pageId: "community" },
+	].filter((link) => isVisible(link.pageId));
+	const moduleLinks = [
+		{ label: "EduImpact", href: "/student", pageId: "student" },
+		{ label: "CivicConnect", href: "/community", pageId: "community" },
+		{ label: "EcoGuard", href: "/ecoguard", pageId: "ecoguard" },
+	].filter((link) => isVisible(link.pageId));
 	return (
 		<footer className="bg-[#082f1e] text-white">
 			<div className="page-container py-14">
@@ -34,21 +50,7 @@ export default function Footer() {
 						</h3>
 
 						<div className="flex flex-col gap-3 text-sm text-[#b6cfc0]">
-							<Link href="/sdgs" className="hover:text-white">
-								SDG Learning
-							</Link>
-							<Link href="/challenges" className="hover:text-white">
-								Challenges
-							</Link>
-							<Link href="/projects" className="hover:text-white">
-								Projects
-							</Link>
-							<Link href="/impact-map" className="hover:text-white">
-								Impact Map
-							</Link>
-							<Link href="/community" className="hover:text-white">
-								Community Chat
-							</Link>
+							{platformLinks.map((link) => <Link key={link.pageId} href={link.href} className="hover:text-white">{link.label}</Link>)}
 						</div>
 					</div>
 
@@ -58,15 +60,7 @@ export default function Footer() {
 						</h3>
 
 						<div className="flex flex-col gap-3 text-sm text-[#b6cfc0]">
-							<Link href="/student" className="hover:text-white">
-								EduImpact
-							</Link>
-							<Link href="/community" className="hover:text-white">
-								CivicConnect
-							</Link>
-							<Link href="/ecoguard" className="hover:text-white">
-								EcoGuard
-							</Link>
+							{moduleLinks.map((link) => <Link key={link.pageId} href={link.href} className="hover:text-white">{link.label}</Link>)}
 							<Link href="/certificates" className="hover:text-white">
 								Certificates
 							</Link>
@@ -77,12 +71,12 @@ export default function Footer() {
 				<div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#91b2a0] md:flex-row">
 					<p>© {new Date().getFullYear()} SustainX. All rights reserved.</p>
 
-					<Link
+					{isVisible("sdgs") && <Link
 						href="/sdgs"
 						className="flex items-center gap-1 hover:text-white"
 					>
 						Explore the SDGs <ArrowUpRight size={14} />
-					</Link>
+					</Link>}
 				</div>
 			</div>
 		</footer>

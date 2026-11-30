@@ -15,6 +15,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { getApiError, getPublicSummary } from "../services/platform.service";
+import { usePageVisibility } from "../components/navigation/PageVisibilityProvider";
 
 const modules = [
   {
@@ -23,6 +24,7 @@ const modules = [
     description:
       "Learn SDGs, participate in challenges, build skills and transform learning into measurable action.",
     href: "/student",
+    pageId: "student",
     icon: BookOpen,
     number: "01",
   },
@@ -32,6 +34,7 @@ const modules = [
     description:
       "Connect people with local initiatives, report community issues and collaborate on meaningful solutions.",
     href: "/community",
+    pageId: "community",
     icon: Users,
     number: "02",
   },
@@ -41,6 +44,7 @@ const modules = [
     description:
       "Support biodiversity, tree plantation, waste reduction and environmental conservation activities.",
     href: "/ecoguard",
+    pageId: "ecoguard",
     icon: Leaf,
     number: "03",
   },
@@ -58,6 +62,7 @@ const workflow = [
 ];
 
 export default function HomePage() {
+  const { isVisible } = usePageVisibility();
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof getPublicSummary>> | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -117,14 +122,14 @@ export default function HomePage() {
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/sdgs" className="btn-primary">
+                {isVisible("sdgs") && <Link href="/sdgs" className="btn-primary">
                   Explore SDGs
                   <ArrowRight size={17} />
-                </Link>
+                </Link>}
 
-                <Link href="/challenges" className="btn-secondary">
+                {isVisible("challenges") && <Link href="/challenges" className="btn-secondary">
                   Join a Challenge
-                </Link>
+                </Link>}
               </div>
 
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#68776f]">
@@ -230,7 +235,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
-            {modules.map((module) => {
+            {modules.filter((module) => isVisible(module.pageId)).map((module) => {
               const Icon = module.icon;
               return (
                 <Link
@@ -277,10 +282,10 @@ export default function HomePage() {
                 <div className="section-label"><BarChart3 size={14} />LIVE IMPACT OVERVIEW</div>
                 <h2 className="mt-4 text-3xl font-black text-[#163526]">SustainX in action</h2>
               </div>
-              <Link href="/impact-map" className="inline-flex items-center gap-2 text-sm font-bold text-[#0f5132]">Explore the impact map <ArrowRight size={15} /></Link>
+              {isVisible("impact-map") && <Link href="/impact-map" className="inline-flex items-center gap-2 text-sm font-bold text-[#0f5132]">Explore the impact map <ArrowRight size={15} /></Link>}
             </div>
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="sustain-card p-6">
+              {isVisible("sdgs") && <div className="sustain-card p-6">
                 <h3 className="font-extrabold text-[#173526]">Top-performing SDGs</h3>
                 <div className="mt-5 space-y-3">
                   {summary.topSdgs.length ? summary.topSdgs.map((item) => (
@@ -290,7 +295,7 @@ export default function HomePage() {
                     </Link>
                   )) : <p className="text-sm text-[#7d8a82]">Verified SDG activity will appear here.</p>}
                 </div>
-              </div>
+              </div>}
               <div className="sustain-card p-6">
                 <h3 className="font-extrabold text-[#173526]">Community leaderboard</h3>
                 <div className="mt-5 space-y-3">
@@ -302,7 +307,7 @@ export default function HomePage() {
                   )) : <p className="text-sm text-[#7d8a82]">Community points will appear here.</p>}
                 </div>
               </div>
-              <div className="sustain-card p-6">
+              {isVisible("projects") && <div className="sustain-card p-6">
                 <h3 className="font-extrabold text-[#173526]">Recent impact projects</h3>
                 <div className="mt-5 space-y-3">
                   {summary.recentProjects.length ? summary.recentProjects.map((project) => (
@@ -312,7 +317,7 @@ export default function HomePage() {
                     </Link>
                   )) : <p className="text-sm text-[#7d8a82]">Published projects will appear here.</p>}
                 </div>
-              </div>
+              </div>}
             </div>
             <div className="mt-5 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
               <div className="sustain-card p-6">
@@ -330,7 +335,7 @@ export default function HomePage() {
                 <h3 className="font-extrabold text-[#173526]">Recent community activities</h3>
                 <div className="mt-4 space-y-3">
                   {summary.recentActivities.length ? summary.recentActivities.slice(0, 3).map((activity) => (
-                    <Link key={activity.id} href="/impact-map" className="block border-b border-[#edf2ee] pb-3 last:border-0">
+                    <Link key={activity.id} href={isVisible("impact-map") ? "/impact-map" : "/"} className="block border-b border-[#edf2ee] pb-3 last:border-0">
                       <p className="text-sm font-bold text-[#405349]">{activity.title}</p>
                       <p className="mt-1 text-xs text-[#87948d]">{activity.location || "Community"} • SDG {activity.sdgId}</p>
                     </Link>

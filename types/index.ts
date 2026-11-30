@@ -344,7 +344,7 @@ export interface Certificate {
 	certificateNumber: string;
 	title: string;
 	issuedAt: string;
-	status: "ACTIVE" | "REVOKED";
+	status: "PENDING" | "ACTIVE" | "REJECTED" | "REVOKED";
 	verificationUrl?: string;
 	activityId?: string;
 	userId?: string;
@@ -381,7 +381,6 @@ export interface DashboardData {
 		environmentalSubmissions: number;
 		reportsSubmitted: number;
 		reportsResolved: number;
-		discussionGroups: number;
 	};
 	activities: Activity[];
 	notifications: Array<{ id: string; title: string; message: string; createdAt: string; read: boolean }>;

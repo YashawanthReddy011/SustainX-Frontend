@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { Leaf, Mail, LockKeyhole, ArrowRight, ShieldCheck } from "lucide-react";
+import { Leaf, Mail, LockKeyhole, ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
 
 import api from "../../lib/api";
 import { safeReturnPath } from "../../lib/return-path";
@@ -10,6 +10,10 @@ import { safeReturnPath } from "../../lib/return-path";
 export default function LoginPage() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [portal, setPortal] = useState<"STUDENT" | "DASHBOARD" | "ADMIN">("STUDENT");
+	const [accessKey, setAccessKey] = useState("");
+	const [showPassword, setShowPassword] = useState(false);
+	const [showAccessKey, setShowAccessKey] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 
@@ -19,7 +23,7 @@ export default function LoginPage() {
 		setError("");
 
 		try {
-			const { data } = await api.post("/auth/login", { email, password });
+			const { data } = await api.post("/auth/login", { email, password, portal, ...(portal === "STUDENT" ? {} : { accessKey }) });
 
 			if (data.token) {
 				localStorage.setItem("sustainx_token", data.token);
@@ -91,6 +95,15 @@ export default function LoginPage() {
 
 						<form onSubmit={handleLogin} className="space-y-5">
 							<div>
+								<label htmlFor="login-portal" className="mb-2 block text-sm font-bold text-[#405349]">Sign in to</label>
+								<select id="login-portal" value={portal} onChange={(event) => { setPortal(event.target.value as typeof portal); setAccessKey(""); setShowAccessKey(false); }} className="h-12 w-full rounded-xl border border-[#d8e4dc] bg-white px-4 text-sm">
+									<option value="STUDENT">Student</option>
+									<option value="DASHBOARD">Community Dashboard</option>
+									<option value="ADMIN">Admin Dashboard</option>
+								</select>
+							</div>
+							{portal !== "STUDENT" && <label className="block text-sm font-bold text-[#405349]">{portal === "ADMIN" ? "Admin access key" : "Dashboard access key"}<div className="relative mt-2"><input type={showAccessKey ? "text" : "password"} required maxLength={200} autoComplete="off" value={accessKey} onChange={(event) => setAccessKey(event.target.value)} className="h-12 w-full rounded-xl border border-[#d8e4dc] bg-white px-4 pr-12 text-sm" /><button type="button" onClick={() => setShowAccessKey((visible) => !visible)} aria-label={showAccessKey ? "Hide access key" : "Show access key"} aria-pressed={showAccessKey} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-[#748179] hover:text-[#0f5132] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#478253]">{showAccessKey ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>}
+							<div>
 								<label className="mb-2 block text-sm font-bold text-[#405349]">
 									Email address
 								</label>
@@ -119,7 +132,10 @@ export default function LoginPage() {
 								</div>
 								<div className="relative">
 									<LockKeyhole size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#839087]" />
-									<input id="password" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-[#d8e4dc] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#74a980] focus:ring-4 focus:ring-[#dff0e2]" />
+									<input id="password" type={showPassword ? "text" : "password"} required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-[#d8e4dc] bg-white pl-10 pr-12 text-sm outline-none transition focus:border-[#74a980] focus:ring-4 focus:ring-[#dff0e2]" />
+									<button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-[#748179] hover:text-[#0f5132] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#478253]">
+										{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+									</button>
 								</div>
 			</div>
 

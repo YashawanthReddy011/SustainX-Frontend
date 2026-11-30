@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import api from "../../lib/api";
+import { createClientId } from "../../lib/client-id";
 import type { EnvironmentalActivityType, EnvironmentalSubmission } from "../../types";
 import { getApiError, submitEnvironmentalActivity } from "../../services/platform.service";
 import ModalShell from "./ModalShell";
@@ -55,7 +56,7 @@ export default function EnvironmentalSubmissionModal({ type, onClose, onCreated 
 				? [beforeImageUrl, afterImageUrl].filter((url): url is string => Boolean(url))
 				: evidenceImage ? [await upload(evidenceImage)] : [];
 			const submission = await submitEnvironmentalActivity({
-				idempotencyKey: crypto.randomUUID(),
+				idempotencyKey: createClientId(),
 				type,
 				title: form.title.trim(),
 				description: form.description.trim(),
