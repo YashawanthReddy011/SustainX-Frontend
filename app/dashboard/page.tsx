@@ -49,7 +49,7 @@ export default function DashboardPage() {
 	}, [authLoading, isAuthenticated, refresh]);
 
 	if (authLoading || loading) return <section className="section"><div className="page-container text-sm text-[#68776f]">Loading your dashboard…</div></section>;
-	if (!isAuthenticated) return <section className="section bg-[#f5f8f6]"><div className="page-container"><div className="sustain-card mx-auto max-w-xl p-8 text-center"><h1 className="text-2xl font-black text-[#173526]">Your impact dashboard</h1><p className="mt-3 text-sm leading-6 text-[#68776f]">Sign in to see role-specific impact and analytics saved to your account.</p><Link href="/login?next=%2Fdashboard" className="btn-primary mt-6">Sign in</Link></div></div></section>;
+	if (!isAuthenticated) return <section className="section bg-[#f5f8f6]"><div className="page-container"><div className="sustain-card mx-auto max-w-xl p-8 text-center"><h1 className="text-2xl font-black text-[#173526]">Your impact dashboard</h1><p className="mt-3 text-sm leading-6 text-[#68776f]">Log in from the top navigation to see impact and analytics saved to your account.</p></div></div></section>;
 	if (error && !data) return <section className="section"><div className="page-container"><p role="alert" className="sustain-card p-6 text-sm text-[#a52b36]">{error}</p><button onClick={() => void refresh(true)} className="btn-primary mt-5">Try again</button></div></section>;
 	if (!data) return null;
 

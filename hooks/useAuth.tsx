@@ -20,19 +20,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	const [loading, setLoading] = useState(true);
 
 	const refresh = useCallback(async () => {
-		const token = localStorage.getItem("sustainx_token");
-		if (!token) {
+		setLoading(true);
+		let cachedUser: User | null = null;
+		try {
+			const cached = JSON.parse(localStorage.getItem("sustainx_user") || "null");
+			if (cached && typeof cached === "object" && typeof cached.role === "string") cachedUser = cached as User;
+		} catch {
+			localStorage.removeItem("sustainx_user");
+		}
+		if (!cachedUser) {
+			localStorage.removeItem("sustainx_user");
 			setUser(null);
 			setLoading(false);
 			return;
 		}
-		setLoading(true);
 		try {
 			const { data } = await api.get<User>("/auth/me");
 			setUser(data);
-			localStorage.setItem("sustainx_user", JSON.stringify(data));
+			if (data) localStorage.setItem("sustainx_user", JSON.stringify(data));
+			else localStorage.removeItem("sustainx_user");
 		} catch {
 			setUser(null);
+			localStorage.removeItem("sustainx_user");
 		} finally {
 			setLoading(false);
 		}
@@ -47,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		};
 		const handleAuthChanged = () => { void refresh(); };
 		const handleStorage = (event: StorageEvent) => {
-			if (event.key !== "sustainx_token") return;
+			if (event.key !== "sustainx_user") return;
 			if (event.newValue) handleAuthChanged();
 			else handleAuthExpired();
 		};

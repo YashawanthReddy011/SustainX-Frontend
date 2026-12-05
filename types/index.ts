@@ -1,5 +1,12 @@
 export type Role = "STUDENT" | "COMMUNITY" | "ADMIN";
 
+export interface StudentProfile {
+	collegeName: string;
+	department: string;
+	semester: number;
+	studentId: string;
+}
+
 export type ActivityStatus =
 	| "PENDING"
 	| "VERIFIED"
@@ -21,6 +28,7 @@ export interface User {
 	points?: number;
 	impactPoints?: number;
 	avatarUrl?: string;
+	studentProfile?: StudentProfile;
 }
 
 export interface SDG {
@@ -191,11 +199,22 @@ export interface Project {
 	ownerId?: string;
 	ownerName?: string;
 	imageUrl?: string;
-	category?: "Environment" | "Education" | "Community" | "Health" | "Technology" | "Agriculture" | "Other";
+	category?: "Environment" | "Education" | "Community" | "Health" | "Technology" | "Agriculture" | "Water Conservation" | "Other";
+	problem?: string;
+	objective?: string;
+	solution?: string;
+	teamSize?: number;
+	skillsRequired?: string[];
+	expectedImpact?: string;
 	objectives?: string[];
 	visibility?: "PUBLIC" | "PRIVATE";
-	status?: "DRAFT" | "PENDING" | "PUBLISHED" | "REJECTED" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
-	computedStatus?: "DRAFT" | "PENDING" | "PUBLISHED" | "REJECTED" | "ACTIVE" | "UPCOMING" | "COMPLETED" | "ARCHIVED";
+	status?: "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "PUBLISHED" | "REJECTED" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+	approvalStatus?: "PENDING_REVIEW" | "APPROVED" | "CHANGES_REQUESTED" | "REJECTED" | "ARCHIVED";
+	submittedBy?: string;
+	reviewedBy?: string | null;
+	reviewedAt?: string | null;
+	reviewNote?: string;
+	computedStatus?: "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "PUBLISHED" | "REJECTED" | "ACTIVE" | "UPCOMING" | "COMPLETED" | "ARCHIVED";
 	participantCount?: number;
 	members?: number;
 	progress?: number;
@@ -373,10 +392,15 @@ export interface DashboardData {
 	stats: {
 		totalActivities: number;
 		verifiedActivities: number;
+		approvedActivities: number;
+		pendingSubmissions: number;
 		totalPoints: number;
 		projects: number;
+		activeProjects: number;
 		challenges: number;
+		completedChallenges: number;
 		certificates: number;
+		earnedBadges: number;
 		sdgsImpacted: number;
 		environmentalSubmissions: number;
 		reportsSubmitted: number;
@@ -384,9 +408,13 @@ export interface DashboardData {
 	};
 	activities: Activity[];
 	notifications: Array<{ id: string; title: string; message: string; createdAt: string; read: boolean }>;
+	pointsHistory: Array<{ id: string; points: number; reason: string; sourceType: string; sourceId: string; createdAt: string }>;
+	badges: Array<{ id: string; name: string; description: string; icon: string; pointsRequired: number; earned: boolean; awardedAt: string | null }>;
 	activityGrowth: Array<{ month: string; activities: number }>;
 	sdgImpact: Array<{ name: string; value: number }>;
 	joinedChallenges: Array<{ id: string; title: string; status: string; points: number; participants: number }>;
+	recommendedSdgs: Array<{ id: number; title: string; category: string; shortDescription: string }>;
+	recommendedChallenges: Array<{ id: string; title: string; difficulty: string; points: number; participants: number; sdgNumbers: number[] }>;
 	projectProgress: Array<{ id: string; title: string; status: string; progress: number; milestones: number; completedMilestones: number }>;
 	environmentalImpact: {
 		trees: number;

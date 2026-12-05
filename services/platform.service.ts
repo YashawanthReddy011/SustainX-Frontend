@@ -38,7 +38,7 @@ export async function getProjectStats() {
 	return data;
 }
 
-export type CreateProjectInput = Pick<Project, "title" | "description" | "sdgNumbers" | "category" | "objectives" | "location" | "imageUrl" | "startDate" | "endDate" | "visibility">;
+export type CreateProjectInput = Required<Pick<Project, "title" | "description" | "problem" | "objective" | "solution" | "teamSize" | "skillsRequired" | "expectedImpact" | "sdgNumbers" | "category" | "objectives" | "location" | "startDate" | "endDate">>;
 
 export async function createProject(input: CreateProjectInput) {
 	const { data } = await api.post<Project>("/projects", input);
@@ -60,7 +60,7 @@ export async function getProjectMembers(id: string) {
 	return data;
 }
 
-export async function updateProject(id: string, input: Partial<Pick<Project, "title" | "description" | "objectives" | "category" | "location" | "imageUrl" | "startDate" | "endDate" | "visibility" | "sdgNumbers">>) {
+export async function updateProject(id: string, input: Partial<Pick<Project, "title" | "description" | "problem" | "objective" | "solution" | "teamSize" | "skillsRequired" | "expectedImpact" | "objectives" | "category" | "location" | "imageUrl" | "startDate" | "endDate" | "visibility" | "sdgNumbers">>) {
 	const { data } = await api.patch<Project>(`/projects/${encodeURIComponent(id)}`, input);
 	return data;
 }

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Leaf, ArrowUpRight } from "lucide-react";
 import { usePageVisibility } from "../navigation/PageVisibilityProvider";
 
 export default function Footer() {
 	const { isVisible } = usePageVisibility();
+	const isHomePage = usePathname() === "/";
 	const platformLinks = [
 		{ label: "SDG Learning", href: "/sdgs", pageId: "sdgs" },
 		{ label: "Challenges", href: "/challenges", pageId: "challenges" },
@@ -19,8 +21,8 @@ export default function Footer() {
 		{ label: "EcoGuard", href: "/ecoguard", pageId: "ecoguard" },
 	].filter((link) => isVisible(link.pageId));
 	return (
-		<footer className="bg-[#082f1e] text-white">
-			<div className="page-container py-14">
+		<footer className={isHomePage ? "home-footer text-white" : "bg-[#082f1e] text-white"}>
+			<div className="page-container relative z-10 py-14">
 				<div className="grid gap-10 md:grid-cols-4">
 					<div className="md:col-span-2">
 						<div className="mb-4 flex items-center gap-3">

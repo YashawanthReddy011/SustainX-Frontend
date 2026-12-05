@@ -22,16 +22,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-		<AuthProvider>
-		<PageVisibilityProvider>
-			<Navbar />
-			<RouteBreadcrumbs />
-
-        	<main><PageVisibilityGate>{children}</PageVisibilityGate></main>
-
-        	<Footer />
-		</PageVisibilityProvider>
-		</AuthProvider>
+        <AuthProvider>
+          <PageVisibilityProvider>
+            <Navbar />
+            <RouteBreadcrumbs />
+            <main><PageVisibilityGate>{children}</PageVisibilityGate></main>
+            <Footer />
+          </PageVisibilityProvider>
+        </AuthProvider>
       </body>
     </html>
   );

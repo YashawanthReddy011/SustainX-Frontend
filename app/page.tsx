@@ -92,13 +92,20 @@ export default function HomePage() {
     { value: displayStat(summary?.impactPoints), label: "Impact points awarded" },
   ];
   return (
-    <div>
-      <section className="relative overflow-hidden bg-[#f4f9f5]">
-        <div className="hero-glow left-[-100px] top-[-120px]" />
-        <div className="hero-glow bottom-[-150px] right-[-100px]" />
-        <div className="hero-grid absolute inset-0 opacity-40" />
+    <div className="home-page-shell">
+      <section className="home-hero relative overflow-hidden">
+        <div className="home-forest-art" aria-hidden="true">
+          <div className="home-forest-sun" />
+          <div className="home-forest-canopy" />
+          <div className="home-forest-trees">
+            {Array.from({ length: 8 }, (_, index) => <span key={index} />)}
+          </div>
+          <div className="home-forest-floor" />
+        </div>
+        <div className="home-hero-orb home-hero-orb-one" aria-hidden="true" />
+        <div className="home-hero-orb home-hero-orb-two" aria-hidden="true" />
 
-        <div className="page-container relative py-20 md:py-28">
+        <div className="page-container relative z-10 py-20 md:py-28">
           <div className="grid items-center gap-14 lg:grid-cols-[1.15fr_.85fr]">
             <div className="fade-up">
               <div className="section-label mb-6">
@@ -203,7 +210,7 @@ export default function HomePage() {
       {summaryLoading && <span role="status" className="sr-only">Loading live SustainX impact data.</span>}
       {summaryError && <div role="alert" className="page-container mt-6 flex flex-col gap-3 rounded-xl bg-[#fff0f1] p-4 text-sm text-[#a52b36] sm:flex-row sm:items-center sm:justify-between"><span>{summaryError}</span><button onClick={() => void refreshSummary()} className="font-bold underline">Try again</button></div>}
 
-      <section className="border-y border-[#dce7df] bg-white">
+      <section className="home-stats-band border-y border-[#dce7df]">
         <div className="page-container grid grid-cols-2 divide-x divide-y divide-[#e3ebe5] sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
           {stats.map((stat) => (
             <div key={stat.label} className="px-5 py-8 text-center">
@@ -218,7 +225,7 @@ export default function HomePage() {
 
       {!summaryLoading && !summaryError && summary?.verifiedActions === 0 && <div className="page-container mt-5 rounded-xl bg-[#eef8f1] p-4 text-center text-sm text-[#42644c]">No activities have been approved yet. Verified action and points totals update after an administrator approves a submission.</div>}
 
-      <section className="section bg-[#f7faf7]">
+      <section className="home-surface-section section">
         <div className="page-container">
           <div className="mx-auto mb-12 max-w-2xl text-center">
             <div className="section-label">
@@ -275,7 +282,7 @@ export default function HomePage() {
       </section>
 
       {summary && (
-        <section className="section bg-white">
+        <section className="home-surface-section section">
           <div className="page-container">
             <div className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
               <div>
@@ -347,7 +354,7 @@ export default function HomePage() {
         </section>
       )}
 
-      <section className="section bg-[#0b4129] text-white">
+      <section className="home-process-section section text-white">
         <div className="page-container">
           <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
             <div>
@@ -385,7 +392,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section bg-white">
+      <section className="home-surface-section section">
         <div className="page-container">
           <div className="overflow-hidden rounded-[28px] bg-[#e9f6ec] p-8 md:p-12">
             <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
@@ -402,7 +409,7 @@ export default function HomePage() {
                   and turn your actions into measurable impact.
                 </p>
               </div>
-              <Link href="/login" className="btn-primary">
+              <Link href="/register" className="btn-primary">
                 Get Started
                 <ArrowRight size={17} />
               </Link>

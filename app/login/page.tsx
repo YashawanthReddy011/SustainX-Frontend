@@ -1,33 +1,38 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { Leaf, Mail, LockKeyhole, ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
 
 import api from "../../lib/api";
 import { safeReturnPath } from "../../lib/return-path";
+import { getAdminPortalLoginUrl, navigateToAdminPortalLogin } from "../../lib/admin-portal";
+
+type AccountType = "" | "STUDENT" | "COMMUNITY" | "ADMIN";
 
 export default function LoginPage() {
+	const [accountType, setAccountType] = useState<AccountType>("");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
-	const [portal, setPortal] = useState<"STUDENT" | "DASHBOARD" | "ADMIN">("STUDENT");
-	const [accessKey, setAccessKey] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
-	const [showAccessKey, setShowAccessKey] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 
+	useEffect(() => {
+		const requestedPortal = new URLSearchParams(window.location.search).get("portal");
+		if (requestedPortal === "STUDENT" || requestedPortal === "COMMUNITY" || requestedPortal === "ADMIN") {
+			setAccountType(requestedPortal);
+		}
+	}, []);
+
 	async function handleLogin(event: FormEvent) {
 		event.preventDefault();
+		if (!accountType || accountType === "ADMIN") return;
 		setLoading(true);
 		setError("");
 
 		try {
-			const { data } = await api.post("/auth/login", { email, password, portal, ...(portal === "STUDENT" ? {} : { accessKey }) });
-
-			if (data.token) {
-				localStorage.setItem("sustainx_token", data.token);
-			}
+			const { data } = await api.post("/auth/login", { email, password, portal: accountType });
 
 			if (data.user) {
 				localStorage.setItem("sustainx_user", JSON.stringify(data.user));
@@ -43,7 +48,17 @@ export default function LoginPage() {
 				setError(`Too many attempts. Please try again in ${wait}.`);
 				return;
 			}
-			setError(err?.response?.data?.error || err?.response?.data?.message || "Login failed. Check your email and password.");
+			const apiError = err?.response?.data?.error || err?.response?.data?.message;
+			const registeredAccountType = err?.response?.data?.registeredAccountType;
+			if (registeredAccountType === "STUDENT" || registeredAccountType === "COMMUNITY") {
+				setAccountType(registeredAccountType);
+				const registeredTypeLabel = registeredAccountType === "COMMUNITY" ? "Public / Community" : "Student";
+				setError(`Your account is registered as ${registeredTypeLabel}. The matching option is selected; sign in again.`);
+				return;
+			}
+			setError(apiError === "These credentials do not match the selected portal."
+				? "The selected account type does not match this account. Choose the type used at registration; Admin accounts continue through the Admin Portal."
+				: apiError || "Login failed. Check your email and password.");
 		} finally {
 			setLoading(false);
 		}
@@ -89,20 +104,20 @@ export default function LoginPage() {
 							</h2>
 
 							<p className="mt-2 text-sm text-[#748179]">
-								Sign in to continue your impact journey.
+								Choose your account type to continue to the right sign-in.
 							</p>
 						</div>
 
 						<form onSubmit={handleLogin} className="space-y-5">
-							<div>
-								<label htmlFor="login-portal" className="mb-2 block text-sm font-bold text-[#405349]">Sign in to</label>
-								<select id="login-portal" value={portal} onChange={(event) => { setPortal(event.target.value as typeof portal); setAccessKey(""); setShowAccessKey(false); }} className="h-12 w-full rounded-xl border border-[#d8e4dc] bg-white px-4 text-sm">
+							<label htmlFor="account-type" className="block text-sm font-bold text-[#405349]">Account type
+				<select id="account-type" required value={accountType} onChange={(event) => { setAccountType(event.target.value as AccountType); setError(""); }} className="mt-2 h-12 w-full rounded-xl border border-[#d8e4dc] bg-white px-4 text-sm text-[#173526]">
+					<option value="" disabled>Select account type</option>
 									<option value="STUDENT">Student</option>
-									<option value="DASHBOARD">Community Dashboard</option>
-									<option value="ADMIN">Admin Dashboard</option>
+									<option value="COMMUNITY">Public / Community</option>
+									<option value="ADMIN">Admin</option>
 								</select>
-							</div>
-							{portal !== "STUDENT" && <label className="block text-sm font-bold text-[#405349]">{portal === "ADMIN" ? "Admin access key" : "Dashboard access key"}<div className="relative mt-2"><input type={showAccessKey ? "text" : "password"} required maxLength={200} autoComplete="off" value={accessKey} onChange={(event) => setAccessKey(event.target.value)} className="h-12 w-full rounded-xl border border-[#d8e4dc] bg-white px-4 pr-12 text-sm" /><button type="button" onClick={() => setShowAccessKey((visible) => !visible)} aria-label={showAccessKey ? "Hide access key" : "Show access key"} aria-pressed={showAccessKey} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-[#748179] hover:text-[#0f5132] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#478253]">{showAccessKey ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>}
+							</label>
+							{!accountType ? <p className="rounded-xl border border-[#d8e4dc] bg-[#f5f8f6] p-4 text-sm text-[#68776f]">Select Student, Public / Community, or Admin to continue.</p> : accountType === "ADMIN" ? <div className="rounded-xl border border-[#d8e4dc] bg-[#f5f8f6] p-4"><p className="text-sm font-bold text-[#405349]">Only provisioned Admin accounts can sign in here.</p><a href={getAdminPortalLoginUrl()} onClick={(event) => { event.preventDefault(); navigateToAdminPortalLogin(); }} className="btn-primary mt-4 w-full justify-center">Continue to Admin Login<ArrowRight size={16} /></a></div> : <>
 							<div>
 								<label className="mb-2 block text-sm font-bold text-[#405349]">
 									Email address
@@ -153,6 +168,7 @@ export default function LoginPage() {
 								{loading ? "Signing in..." : "Sign in"}
 								{!loading && <ArrowRight size={17} />}
 							</button>
+							</>}
 						</form>
 
 						<div className="mt-7 border-t border-[#e6ece8] pt-6 text-center text-sm text-[#748179]">

@@ -9,6 +9,7 @@ const API_URL = configuredApiUrl.endsWith("/api/v1")
 
 export const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -16,10 +17,8 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
-    const token = localStorage.getItem("sustainx_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    // Remove legacy bearer tokens now that browser sessions use HttpOnly cookies.
+    localStorage.removeItem("sustainx_token");
   }
   return config;
 });
@@ -34,7 +33,6 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error?.response?.status === 401 && typeof window !== "undefined") {
-      localStorage.removeItem("sustainx_token");
       localStorage.removeItem("sustainx_user");
       window.dispatchEvent(new Event("sustainx:auth-expired"));
     }

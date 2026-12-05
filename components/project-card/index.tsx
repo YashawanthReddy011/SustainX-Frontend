@@ -74,7 +74,7 @@ export default function ProjectCard({
 						)}
 					</div>
 
-					{isAuthenticated && project.computedStatus === "ACTIVE" && (!joined || project.membershipStatus === "INVITED") ? <button type="button" disabled={joining} onClick={onJoin} className="rounded-lg px-3 py-2 text-sm font-bold text-[#0f5132] hover:bg-[#edf7f0] disabled:cursor-default">{joining ? "Saving..." : project.membershipStatus === "INVITED" ? "Accept invitation" : "Request to join"}</button> : isAuthenticated && joined ? <span className="rounded-lg px-3 py-2 text-xs font-bold text-[#738178]">{project.membershipStatus === "PENDING" ? "Awaiting approval" : "On your team"}</span> : !isAuthenticated && project.computedStatus === "ACTIVE" ? <Link href={`/login?next=${encodeURIComponent(`/projects/${project.id}`)}`} className="rounded-lg px-3 py-2 text-sm font-bold text-[#0f5132] hover:bg-[#edf7f0]">Sign in to join</Link> : null}
+					{isAuthenticated && project.computedStatus === "ACTIVE" && (!joined || project.membershipStatus === "INVITED") ? <button type="button" disabled={joining} onClick={onJoin} className="rounded-lg px-3 py-2 text-sm font-bold text-[#0f5132] hover:bg-[#edf7f0] disabled:cursor-default">{joining ? "Saving..." : project.membershipStatus === "INVITED" ? "Accept invitation" : "Request to join"}</button> : isAuthenticated && joined ? <span className="rounded-lg px-3 py-2 text-xs font-bold text-[#738178]">{project.membershipStatus === "PENDING" ? "Awaiting approval" : "On your team"}</span> : !isAuthenticated && project.computedStatus === "ACTIVE" ? <span className="rounded-lg px-3 py-2 text-xs font-semibold text-[#738178]">Log in from the navbar to request membership.</span> : null}
 				</div>
 
 				{project.progress !== undefined && (

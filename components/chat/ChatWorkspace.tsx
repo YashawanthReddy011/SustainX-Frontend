@@ -447,7 +447,7 @@ export default function ChatWorkspace() {
 	}
 
 	if (authLoading) return <section className="section bg-[#f7faf7]"><div className="page-container text-sm text-[#68776f]">Checking your account…</div></section>;
-	if (!isAuthenticated) return <section className="section bg-[#f7faf7]"><div className="page-container"><div className="sustain-card mx-auto max-w-xl p-8 text-center"><MessageCircle size={34} className="mx-auto text-[#0f5132]" /><h1 className="mt-4 text-2xl font-black text-[#173526]">CivicConnect Chat</h1><p className="mt-3 text-sm text-[#68776f]">Sign in to message SustainX members and join project discussions.</p><Link href="/login?next=%2Fchat" className="btn-primary mt-6">Sign in to chat</Link></div></div></section>;
+	if (!isAuthenticated) return <section className="section bg-[#f7faf7]"><div className="page-container"><div className="sustain-card mx-auto max-w-xl p-8 text-center"><MessageCircle size={34} className="mx-auto text-[#0f5132]" /><h1 className="mt-4 text-2xl font-black text-[#173526]">CivicConnect Chat</h1><p className="mt-3 text-sm text-[#68776f]">Log in from the top navigation to message SustainX members and join project discussions.</p></div></div></section>;
 
 	return <section className="min-h-[calc(100vh-72px)] bg-[#f5f8f6] py-5 sm:py-7">
 		<div className="page-container max-w-[1440px]">
