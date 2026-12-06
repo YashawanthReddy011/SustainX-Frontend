@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   Activity,
@@ -20,6 +20,7 @@ import {
   Award,
   Map,
   Tags,
+  ShieldAlert,
 } from "lucide-react";
 import api from "../../lib/admin/api";
 
@@ -42,7 +43,6 @@ const menuGroups = [
       { name: "Community Activities", href: "/admin/community/activities", icon: Activity },
       { name: "Volunteer Management", href: "/admin/community/volunteers", icon: Users },
       { name: "Community Impact Map", href: "/admin/community/impact-map", icon: Map },
-      { name: "Chat Moderation", href: "/admin/chat-moderation", icon: MessageSquare },
     ],
   },
   {
@@ -55,17 +55,32 @@ const menuGroups = [
       { name: "SDGs", href: "/admin/sdgs", icon: Target },
       { name: "Certificates", href: "/admin/certificates", icon: Award },
       { name: "Frontend Pages", href: "/admin/pages", icon: Globe2 },
+      { name: "Manage Home", href: "/admin/pages/home", icon: Globe2 },
+    ],
+  },
+  {
+    title: "COMMUNICATION",
+    items: [
+      { name: "Communication Overview", href: "/admin/communication?section=overview", icon: MessageSquare },
+      { name: "All Conversations", href: "/admin/communication?section=conversations", icon: MessageSquare },
+      { name: "Group Management", href: "/admin/communication?section=groups", icon: Users },
+      { name: "Message Reports", href: "/admin/communication?section=reports", icon: Flag },
+      { name: "User Restrictions", href: "/admin/communication?section=restrictions", icon: ShieldAlert },
+      { name: "File and Media Review", href: "/admin/communication?section=files", icon: FolderKanban },
+      { name: "Moderation History", href: "/admin/communication?section=history", icon: BadgeCheck },
+      { name: "Chat Settings", href: "/admin/communication?section=settings", icon: Tags },
     ],
   },
   {
     title: "INSIGHTS",
-    items: [{ name: "Analytics", href: "/analytics", icon: BarChart3 }],
+    items: [{ name: "Analytics", href: "/admin/analytics", icon: BarChart3 }],
   },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   async function logout() {
     try { await api.post("/auth/logout"); } catch { /* Always clear the local session. */ }
@@ -100,7 +115,12 @@ export default function Sidebar() {
               <nav className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = pathname === item.href || (item.href !== "/community" && pathname.startsWith(`${item.href}/`));
+                  const communicationSection = item.href.startsWith("/admin/communication?section=")
+                    ? item.href.split("=")[1]
+                    : null;
+                  const active = communicationSection
+                    ? pathname === "/admin/communication" && searchParams.get("section") === communicationSection
+                    : pathname === item.href || (item.href !== "/community" && pathname.startsWith(`${item.href}/`));
 
                   return (
                     <Link

@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import api from "../../lib/api";
@@ -16,12 +17,13 @@ export default function ForgotPasswordPage() {
 		setLoading(true);
 		setError("");
 		try {
-			const { data } = await api.post("/auth/forgot-password", { email });
+			const { data } = await api.post<{ message?: string }>("/auth/forgot-password", { email });
 			sessionStorage.setItem("sustainx_password_reset_email", email.trim().toLowerCase());
 			setMessage(data.message || "If an account exists, a password reset code will be sent.");
 			setCodeSent(true);
-		} catch (e: any) {
-			setError(e?.response?.data?.error || "Unable to request a password reset.");
+		} catch (cause: unknown) {
+			const response = axios.isAxiosError<{ error?: string }>(cause) ? cause.response : undefined;
+			setError(response?.data?.error || "Unable to request a password reset.");
 		} finally {
 			setLoading(false);
 		}

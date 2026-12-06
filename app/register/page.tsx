@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, Leaf } from "lucide-react";
@@ -8,6 +9,11 @@ import { safeReturnPath } from "../../lib/return-path";
 import { getAdminPortalLoginUrl, navigateToAdminPortalLogin } from "../../lib/admin-portal";
 
 type AccountType = "STUDENT" | "COMMUNITY" | "ADMIN";
+type RegisterErrorResponse = { details?: unknown; error?: unknown };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null;
+}
 
 export default function RegisterPage() {
 	const [accountType, setAccountType] = useState<AccountType>("STUDENT");
@@ -51,33 +57,36 @@ export default function RegisterPage() {
 					},
 				} : {}),
 			};
-			const { data } = await api.post("/auth/register", payload);
+			const { data } = await api.post<{ user?: Record<string, unknown> }>("/auth/register", payload);
 			if (!data.user) throw new Error("Account created, but sign in could not be completed. Please sign in with your new account.");
 			localStorage.setItem("sustainx_user", JSON.stringify(data.user));
 			window.dispatchEvent(new Event("sustainx:auth-changed"));
 			const requested = new URLSearchParams(window.location.search).get("next");
 			window.location.href = safeReturnPath(requested);
-		} catch (e: any) {
-			const response = e?.response;
+		} catch (cause: unknown) {
+			const response = axios.isAxiosError<RegisterErrorResponse>(cause) ? cause.response : undefined;
 			const body = response?.data;
-			const details = body?.details ?? (typeof body?.error === "object" ? body.error : undefined);
+			const details = isRecord(body?.details) ? body.details : isRecord(body?.error) ? body.error : undefined;
 			const fieldErrors = details?.fieldErrors;
-			const firstFieldError = fieldErrors && typeof fieldErrors === "object"
+			const firstFieldError = isRecord(fieldErrors)
 				? Object.entries(fieldErrors).flatMap(([field, messages]) => {
 					const message = Array.isArray(messages) ? messages.find((item) => typeof item === "string") : undefined;
 					return typeof message === "string" ? [`${field}: ${message}`] : [];
 				})[0]
 				: undefined;
-			const formError = Array.isArray(details?.formErrors)
-				? details.formErrors.find((item: unknown) => typeof item === "string")
+			const formErrors = details?.formErrors;
+			const formError = Array.isArray(formErrors)
+				? formErrors.find((item: unknown): item is string => typeof item === "string")
 				: undefined;
 			const apiError = typeof body?.error === "string" && body.error !== "Request failed."
 				? body.error
 				: undefined;
-			if (apiError || firstFieldError || formError) {
-				setError(apiError || firstFieldError || formError);
-			} else if (response?.status >= 500) {
-				const requestId = response.headers?.["x-request-id"];
+			const validationError = apiError || firstFieldError || formError;
+			if (validationError) {
+				setError(validationError);
+			} else if (response && response.status >= 500) {
+				const requestIdHeader = response.headers["x-request-id"];
+				const requestId = typeof requestIdHeader === "string" ? requestIdHeader : undefined;
 				setError(`The server could not create your account. Try again shortly.${requestId ? ` Reference: ${requestId}` : ""}`);
 			} else if (!response) {
 				setError("Could not reach the SustainX server. Check your connection and try again.");

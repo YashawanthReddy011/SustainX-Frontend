@@ -372,7 +372,7 @@ export async function getChatModerationReports() {
 	return data;
 }
 
-export async function moderateChatReport(reportId: string, action: "DISMISS" | "REMOVE_MESSAGE", note = "") {
+export async function moderateChatReport(reportId: string, action: "DISMISS" | "REMOVE_MESSAGE", note: string) {
 	const { data } = await api.patch(`/chat/admin/reports/${encodeURIComponent(reportId)}`, { action, note });
 	return data;
 }
@@ -402,8 +402,9 @@ export async function getChatUsers(query: string) {
 	return data;
 }
 
-export async function reportChatMessage(messageId: string, reason: string) {
-	const { data } = await api.post(`/chat/messages/${encodeURIComponent(messageId)}/report`, { reason });
+export type ChatReportCategory = "HARASSMENT" | "SPAM" | "INAPPROPRIATE_CONTENT" | "THREATS" | "IMPERSONATION" | "SUSPICIOUS_LINKS" | "OTHER";
+export async function reportChatMessage(messageId: string, reason: string, category: ChatReportCategory = "OTHER") {
+	const { data } = await api.post(`/chat/messages/${encodeURIComponent(messageId)}/report`, { reason, category });
 	return data;
 }
 

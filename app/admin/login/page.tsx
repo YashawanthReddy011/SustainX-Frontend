@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
@@ -21,25 +22,29 @@ export default function AdminLoginPage() {
 		setLoading(true);
 		setError("");
 		try {
-			const { data } = await api.post("/auth/login", { email, password, portal: "ADMIN", accessKey });
+			const { data } = await api.post<{ user?: AdminUser }>("/auth/login", { email, password, portal: "ADMIN", accessKey });
 			if (data?.user?.role !== "ADMIN") {
 				setError("Admin sign-in could not be completed. Check your details and try again.");
 				return;
 			}
-			const user = data.user as AdminUser;
+			const user = data.user;
 			localStorage.removeItem("sustainx_token");
 			localStorage.setItem("sustainx_user", JSON.stringify(user));
 			window.dispatchEvent(new Event("sustainx:auth-changed"));
 			const requestedPath = normalizeReturnPath(new URLSearchParams(window.location.search).get("next"));
-			router.replace(requestedPath || "/dashboard");
-		} catch (cause: any) {
-			if (cause?.response?.status === 429) {
-				const seconds = Number(cause?.response?.data?.retryAfterSeconds);
+			const destination = requestedPath?.startsWith("/admin/") && requestedPath !== "/admin/login"
+				? requestedPath
+				: "/admin/dashboard";
+			router.replace(destination);
+		} catch (cause: unknown) {
+			const response = axios.isAxiosError<{ retryAfterSeconds?: number; error?: string }>(cause) ? cause.response : undefined;
+			if (response?.status === 429) {
+				const seconds = Number(response.data?.retryAfterSeconds);
 				const wait = seconds >= 60 ? `${Math.ceil(seconds / 60)} minute(s)` : `${Math.max(1, seconds)} seconds`;
 				setError(`Too many attempts. Please try again in ${wait}.`);
 				return;
 			}
-			setError(cause?.response?.data?.error || "Admin sign-in failed. Check your email, password and access key.");
+			setError(response?.data?.error || "Admin sign-in failed. Check your email, password and access key.");
 		} finally {
 			setLoading(false);
 		}

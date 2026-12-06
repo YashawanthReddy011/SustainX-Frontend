@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { Leaf, Mail, LockKeyhole, ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
@@ -9,6 +10,8 @@ import { safeReturnPath } from "../../lib/return-path";
 import { getAdminPortalLoginUrl, navigateToAdminPortalLogin } from "../../lib/admin-portal";
 
 type AccountType = "" | "STUDENT" | "COMMUNITY" | "ADMIN";
+type LoginResponse = { user?: { role: Exclude<AccountType, "">; [key: string]: unknown } };
+type LoginErrorResponse = { error?: string; message?: string; registeredAccountType?: string; retryAfterSeconds?: number };
 
 export default function LoginPage() {
 	const [accountType, setAccountType] = useState<AccountType>("");
@@ -25,7 +28,7 @@ export default function LoginPage() {
 		}
 	}, []);
 
-	function finishLogin(data: any) {
+	function finishLogin(data: LoginResponse) {
 		if (data.user) {
 			if (data.user.role === "STUDENT" || data.user.role === "COMMUNITY") setAccountType(data.user.role);
 			localStorage.setItem("sustainx_user", JSON.stringify(data.user));
@@ -42,31 +45,33 @@ export default function LoginPage() {
 		setError("");
 
 		try {
-			const { data } = await api.post("/auth/login", { email, password, portal: accountType });
+			const { data } = await api.post<LoginResponse>("/auth/login", { email, password, portal: accountType });
 			finishLogin(data);
-		} catch (err: any) {
-			if (err?.response?.status === 429) {
-				const seconds = Number(err?.response?.data?.retryAfterSeconds);
+		} catch (err: unknown) {
+			const response = axios.isAxiosError<LoginErrorResponse>(err) ? err.response : undefined;
+			if (response?.status === 429) {
+				const seconds = Number(response.data?.retryAfterSeconds);
 				const wait = seconds >= 60 ? `${Math.ceil(seconds / 60)} minute(s)` : `${Math.max(1, seconds)} seconds`;
 				setError(`Too many attempts. Please try again in ${wait}.`);
 				return;
 			}
-			const apiError = err?.response?.data?.error || err?.response?.data?.message;
-			const registeredAccountType = err?.response?.data?.registeredAccountType;
+			const apiError = response?.data?.error || response?.data?.message;
+			const registeredAccountType = response?.data?.registeredAccountType;
 			if ((registeredAccountType === "STUDENT" || registeredAccountType === "COMMUNITY") && registeredAccountType !== accountType) {
 				setAccountType(registeredAccountType);
 				try {
-					const { data } = await api.post("/auth/login", { email, password, portal: registeredAccountType });
+					const { data } = await api.post<LoginResponse>("/auth/login", { email, password, portal: registeredAccountType });
 					finishLogin(data);
 					return;
-				} catch (retryError: any) {
-					if (retryError?.response?.status === 429) {
-						const seconds = Number(retryError?.response?.data?.retryAfterSeconds);
+				} catch (retryError: unknown) {
+					const retryResponse = axios.isAxiosError<LoginErrorResponse>(retryError) ? retryError.response : undefined;
+					if (retryResponse?.status === 429) {
+						const seconds = Number(retryResponse.data?.retryAfterSeconds);
 						const wait = seconds >= 60 ? `${Math.ceil(seconds / 60)} minute(s)` : `${Math.max(1, seconds)} seconds`;
 						setError(`Your account type was corrected, but there were too many sign-in attempts. Try again in ${wait}.`);
 						return;
 					}
-					setError(retryError?.response?.data?.error || "Your account type was corrected, but sign-in could not be completed. Please try again.");
+					setError(retryResponse?.data?.error || "Your account type was corrected, but sign-in could not be completed. Please try again.");
 					return;
 				}
 			}

@@ -431,6 +431,7 @@ export interface CommunityActivity {
 	status: "DRAFT" | "PUBLISHED" | "ONGOING" | "COMPLETED" | "CANCELLED";
 	organizerName?: string;
 	rewardPoints?: number;
+	isDemo?: boolean;
 	myRegistration?: { id: string; status: string; registeredAt: string } | null;
 }
 

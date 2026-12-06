@@ -358,7 +358,11 @@ export default function ChatWorkspace() {
 	async function reportMessage(message: ChatMessage) {
 		const reason = window.prompt("Why are you reporting this message? (at least 5 characters)")?.trim();
 		if (!reason) return;
-		try { await reportChatMessage(message.id, reason); setError("Message report sent to moderators."); }
+		const categoryChoices = ["HARASSMENT", "SPAM", "INAPPROPRIATE_CONTENT", "THREATS", "IMPERSONATION", "SUSPICIOUS_LINKS", "OTHER"] as const;
+		const category = window.prompt(`Choose a report category:\n${categoryChoices.map((item, index) => `${index + 1}. ${item.replace(/_/g, " ")}`).join("\n")}`, "7");
+		const categoryIndex = Number(category) - 1;
+		if (category === null || !Number.isInteger(categoryIndex) || !categoryChoices[categoryIndex]) return;
+		try { await reportChatMessage(message.id, reason, categoryChoices[categoryIndex]); setError("Message report sent to moderators."); }
 		catch (e) { setError(getApiError(e, "Unable to report this message.")); }
 	}
 
@@ -432,7 +436,8 @@ export default function ChatWorkspace() {
 	}
 
 	async function actOnReport(reportId: string, action: "DISMISS" | "REMOVE_MESSAGE") {
-		const note = action === "REMOVE_MESSAGE" ? window.prompt("Add a moderation note (optional).")?.trim() ?? "" : "";
+		const note = window.prompt("Enter the moderation reason (at least 5 characters).")?.trim();
+		if (!note || note.length < 5) return;
 		try { await moderateChatReport(reportId, action, note); setAdminReports((current) => current.filter((report) => report.id !== reportId)); }
 		catch (e) { setError(getApiError(e, "Unable to update this report.")); }
 	}

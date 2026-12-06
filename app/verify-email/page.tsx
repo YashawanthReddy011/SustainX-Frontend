@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import api from "../../lib/api";
@@ -21,7 +22,7 @@ export default function VerifyEmailPage() {
 		setReturnTo(requestedPath);
 		const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
 		if (!token) { setMessage(""); return; }
-		api.post("/auth/verify-email", { token })
+		api.post<{ message?: string }>("/auth/verify-email", { token })
 			.then(({ data }) => {
 				setVerified(true);
 				setMessage(data.message || "Email verified. You can sign in now.");
@@ -37,8 +38,9 @@ export default function VerifyEmailPage() {
 			const requestedPath = normalizeReturnPath(new URLSearchParams(window.location.search).get("next")) || returnTo;
 			const { data } = await api.post("/auth/resend-verification", { email, ...(requestedPath ? { next: requestedPath } : {}) });
 			setMessage(data.message || "If the account needs verification, a link will be sent.");
-		} catch (e: any) {
-			setError(e?.response?.data?.error || "Unable to resend the verification link.");
+		} catch (cause: unknown) {
+			const response = axios.isAxiosError<{ error?: string }>(cause) ? cause.response : undefined;
+			setError(response?.data?.error || "Unable to resend the verification link.");
 		} finally { setLoading(false); }
 	}
 

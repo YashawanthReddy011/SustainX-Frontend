@@ -1,5 +1,6 @@
 import api from "./api";
 import type { AdminChallengeStats, Challenge } from "../../types";
+import type { HomePageContent } from "../home-page";
 
 export interface AdminActivity { id: string; title: string; description: string; sdg: number; points: number; quantity: number; status: "PENDING" | "VERIFIED" | "REJECTED"; student: string; email: string; evidence: string; location: string; submitted: string; reviewNote?: string }
 export interface AdminReport { id: string; title: string; description: string; category: string; priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT"; location: string; publicLocation?: string; status: "PENDING_REVIEW" | "NEEDS_INFO" | "APPROVED" | "UNDER_INVESTIGATION" | "RESOLVED" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "INVESTIGATING"; createdAt: string; reviewNote?: string; imageUrls?: string[]; latitude?: number; longitude?: number; sdgNumbers?: number[]; relatedProjectIds?: string[]; relatedChallengeIds?: string[]; resolutionDetails?: string; resolutionEvidenceUrl?: string; resolutionEvidencePublic?: boolean; resolutionVerificationReason?: string; assignedTeam?: string; assignedToName?: string; reporterName?: string; reporterEmail?: string; updates?: Array<{ id: string; message: string; status?: string; isPublic?: boolean; authorName?: string; createdAt: string }>; statusHistory?: Array<{ status: string; changedByName?: string; note: string; createdAt: string }> }
@@ -29,7 +30,36 @@ export interface AdminRewardSettings {
 }
 export interface AdminEnvironmentalSubmission { id: string; userId: string; type: "TREE_PLANTATION" | "TREE_SURVIVAL" | "WATER_CONSERVATION" | "RENEWABLE_ENERGY" | "WASTE_REDUCTION" | "CLIMATE_ACTION" | "MARINE_PROTECTION" | "BIODIVERSITY"; title: string; description: string; location: string; activityDate?: string; quantity: number; unit: string; measurementMethod?: string; speciesName?: string; evidenceUrls: string[]; beforeImageUrl?: string; afterImageUrl?: string; sdgNumbers?: number[]; status: "PENDING" | "VERIFIED" | "REJECTED"; reviewNote?: string | null; submittedAt: string; reviewedAt?: string; student: string; email: string; reviewedBy?: string }
 export interface AdminEnvironmentalStats { totalActivities: number; verifiedActivities: number; pendingActivities: number; rejectedActivities: number; treePlantation: number; treeSurvival: number; waterSaved: number; renewableEnergy: number; wasteReduced: number; climateActions: number; marineActions: number; biodiversityObservations: number; environmentalSDGs: number[] }
-export interface AdminChatReport { id: string; messageId: string; conversationId: string; reason: string; createdAt: string; reporter: { id: string; name: string; email: string }; author: { id: string; name: string; email: string }; content: string; attachmentUrl?: string; conversation: string }
+export interface AdminChatReport { id: string; messageId: string; conversationId: string; category: string; reason: string; createdAt: string; reporter: { id: string; name: string; email: string }; author: { id: string; name: string; email: string }; content: string; attachmentUrl?: string; conversation: string }
+export type AdminChatReportAction = "DISMISS" | "REMOVE_MESSAGE" | "WARN_USER" | "RESTRICT_USER" | "ESCALATE";
+export interface AdminCommunicationOverview {
+	stats: { totalConversations: number; activeGroups: number; messagesToday: number; pendingReports: number; activeUsersLast30Days: number; averageModerationResponseMinutes: number };
+	messagesPerDay: Array<{ date: string; count: number }>;
+	conversationsByType: Array<{ type: string; count: number }>;
+	reportsByCategory: Array<{ category: string; count: number }>;
+	groupParticipationByDay: Array<{ date: string; count: number }>;
+	fileUploadsByType: Array<{ type: string; count: number }>;
+}
+export interface AdminChatConversation { id: string; name: string; type: string; members: number; createdBy: string; createdAt: string; status: string }
+export interface AdminChatMember { id: string; name: string; role: string; joinedAt?: string }
+export interface AdminChatConversationDetail { conversation: AdminChatConversation & { description?: string; category?: string; visibility?: string; joinPermission?: string; messagePermission?: string; groupAdminIds?: string[] }; members: AdminChatMember[] }
+export interface AdminOfficialGroup {
+	id: string; title: string; description: string; category: string; imageUrl?: string;
+	visibility: "PUBLIC" | "PRIVATE"; joinPermission: "OPEN" | "INVITE_ONLY" | "REQUEST";
+	messagePermission: "ALL_MEMBERS" | "ADMINS_ONLY"; status: string; memberCount: number;
+}
+export type AdminChatRestrictionType = "WARNING" | "TEMPORARY_MESSAGING_RESTRICTION" | "GROUP_RESTRICTION" | "COMMUNICATION_SUSPENSION" | "PERMANENT_COMMUNICATION_BAN";
+export interface AdminChatRestriction {
+	id: string; userId: string; userName: string; type: AdminChatRestrictionType; reason: string;
+	startsAt: string; expiresAt: string | null; appliedBy: string; appealStatus: string; status: string;
+	reviewHistory: Array<{ action: string; actorId: string; reason: string; createdAt: string }>;
+}
+export interface AdminReportedChatFile { messageId: string; reportId: string; conversationId: string; fileName: string; mimeType: string; size: number; uploadedAt: string; reportReason: string; attachmentUrl?: string }
+export interface AdminChatAuditEntry { id: string; actor: string; action: string; targetType: string; targetId: string; reason: string; createdAt: string }
+export interface AdminChatSettings {
+	maxMessageLength: number; messagesPerMinute: number; maxAttachmentSizeMb: number;
+	allowedAttachmentTypes: string[]; allowDirectMessages: boolean; allowGroupCreation: boolean;
+}
 export interface AdminChallenge extends Challenge { slug: string; createdAt: string; updatedAt?: string; createdBy?: string }
 export interface AdminChallengeParticipant { userId: string; name: string; email: string; status: string; progress: number; joinedAt: string | null }
 export interface AdminChallengeSubmission { id: string; challengeId: string; challengeTitle?: string; challengeSlug?: string; title: string; description: string; studentId?: string; studentNumber?: string; studentName: string; studentEmail: string; evidenceUrl?: string; evidenceUrls?: string[]; measurableResult?: string; completionDate?: string; completedTaskIds?: string[]; quantity?: number; status: "PENDING" | "NEEDS_INFO" | "VERIFIED" | "REJECTED"; createdAt?: string; reviewedAt?: string; reviewNote?: string; reviewHistory?: Array<{ status: string; note?: string; reviewedBy?: string; createdAt?: string }> }
@@ -40,6 +70,18 @@ export interface AdminProjectStats { totalProjects: number; pendingReview: numbe
 export interface AdminProjectMembership { id: string; projectId: string; userId: string; studentName: string; studentEmail: string; status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED" | "INVITED"; role: "OWNER" | "MEMBER" | "LEADER"; requestDate?: string; joinedAt?: string; reviewedAt?: string }
 export interface AdminProjectActivity { id: string; projectId?: string; recordType?: "TASK" | "SUBMISSION"; title: string; description: string; studentName: string; studentEmail: string; assignedStudents?: string[]; status: string; sdgId?: number; points?: number; evidenceUrl?: string; dueDate?: string; createdAt?: string; reviewedAt?: string; reviewNote?: string }
 export interface AdminFrontendPage { id: string; label: string; path: string; description: string; visible: boolean }
+export interface AdminHomePageChoices {
+	sdgs: Array<{ id: number; title: string }>;
+	projects: Array<{ id: string; title: string }>;
+	challenges: Array<{ id: string; title: string }>;
+}
+export interface AdminHomePage {
+	draft: HomePageContent;
+	published: HomePageContent;
+	updatedAt: string | null;
+	publishedAt: string | null;
+	choices: AdminHomePageChoices;
+}
 export interface AdminCertificate { id: string; certificateNumber: string; title: string; status: "PENDING" | "ACTIVE" | "REJECTED" | "REVOKED"; issuedAt: string; createdAt?: string; activityId: string; activityTitle: string; userId: string; student: string; email: string; reviewNote?: string; reviewedAt?: string }
 
 export async function getAdminOverview() { return (await api.get<AdminOverview>("/admin/overview")).data; }
@@ -47,6 +89,9 @@ export async function getAdminRewardSettings() { return (await api.get<AdminRewa
 export async function updateAdminRewardSettings(input: AdminRewardSettings) { return (await api.patch<AdminRewardSettings>("/admin/rewards", input)).data; }
 export async function getAdminFrontendPages() { return (await api.get<{ pages: AdminFrontendPage[] }>("/admin/site-pages")).data.pages; }
 export async function setAdminFrontendPageVisibility(id: string, visible: boolean) { return (await api.patch<AdminFrontendPage>(`/admin/site-pages/${encodeURIComponent(id)}`, { visible })).data; }
+export async function getAdminHomePage() { return (await api.get<AdminHomePage>("/admin/home-page")).data; }
+export async function saveAdminHomePageDraft(content: HomePageContent) { return (await api.put<{ draft: HomePageContent; updatedAt: string }>("/admin/home-page/draft", content)).data; }
+export async function publishAdminHomePage() { return (await api.post<{ published: HomePageContent; publishedAt: string }>("/admin/home-page/publish", {})).data; }
 export async function getAdminCertificates(status = "PENDING") { return (await api.get<AdminCertificate[]>("/admin/certificates", { params: { status } })).data; }
 export async function reviewAdminCertificate(id: string, decision: "APPROVE" | "REJECT", reviewNote = "") { return (await api.patch<AdminCertificate>(`/admin/certificates/${encodeURIComponent(id)}/review`, { decision, reviewNote })).data; }
 export async function getAdminActivities() { return (await api.get<AdminActivity[]>("/admin/activities")).data; }
@@ -113,7 +158,24 @@ export async function getEnvironmentalStats() { return (await api.get<AdminEnvir
 export async function getEnvironmentalSubmissions(status = "ALL") { return (await api.get<AdminEnvironmentalSubmission[]>("/ecoguard/admin/submissions", { params: { status, limit: 100 } })).data; }
 export async function reviewEnvironmentalSubmission(id: string, status: "VERIFIED" | "REJECTED", reviewNote: string) { return (await api.patch<AdminEnvironmentalSubmission>(`/environmental/submissions/${encodeURIComponent(id)}/review`, { status, reviewNote })).data; }
 export async function getAdminChatReports() { return (await api.get<AdminChatReport[]>("/chat/admin/reports")).data; }
-export async function moderateAdminChatReport(id: string, action: "DISMISS" | "REMOVE_MESSAGE", note = "") { return (await api.patch(`/chat/admin/reports/${encodeURIComponent(id)}`, { action, note })).data; }
+export async function moderateAdminChatReport(id: string, action: AdminChatReportAction, note: string, restrictionHours?: number) { return (await api.patch(`/chat/admin/reports/${encodeURIComponent(id)}`, { action, note, restrictionHours })).data; }
+export async function getAdminCommunicationOverview() { return (await api.get<AdminCommunicationOverview>("/chat/admin/overview")).data; }
+export async function getAdminChatConversations() { return (await api.get<AdminChatConversation[]>("/chat/admin/conversations")).data; }
+export async function getAdminChatConversation(id: string) { return (await api.get<AdminChatConversationDetail>(`/chat/admin/conversations/${encodeURIComponent(id)}`)).data; }
+export async function updateAdminChatConversation(id: string, status: "ACTIVE" | "RESTRICTED" | "ARCHIVED", reason: string) { return (await api.patch(`/chat/admin/conversations/${encodeURIComponent(id)}`, { status, reason })).data; }
+export async function removeAdminChatConversationMember(id: string, userId: string, reason: string) { return (await api.delete(`/chat/admin/conversations/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`, { data: { reason } })).data; }
+export async function getAdminOfficialGroups() { return (await api.get<AdminOfficialGroup[]>("/chat/admin/groups")).data; }
+export async function createAdminOfficialGroup(input: Omit<AdminOfficialGroup, "id" | "status" | "memberCount"> & { memberIds: string[] }) { return (await api.post<AdminOfficialGroup>("/chat/admin/groups", input)).data; }
+export async function updateAdminOfficialGroup(id: string, input: Partial<Omit<AdminOfficialGroup, "id" | "status" | "memberCount">> & { groupAdminIds?: string[]; reason: string }) { return (await api.patch(`/chat/admin/groups/${encodeURIComponent(id)}`, input)).data; }
+export async function addAdminOfficialGroupMembers(id: string, memberIds: string[], reason: string) { return (await api.post(`/chat/admin/groups/${encodeURIComponent(id)}/members`, { memberIds, reason })).data; }
+export async function removeAdminOfficialGroupMember(id: string, userId: string, reason: string) { return (await api.delete(`/chat/admin/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`, { data: { reason } })).data; }
+export async function getAdminChatRestrictions() { return (await api.get<AdminChatRestriction[]>("/chat/admin/restrictions")).data; }
+export async function createAdminChatRestriction(input: { userId: string; type: AdminChatRestrictionType; reason: string; startsAt?: string; expiresAt?: string; conversationId?: string }) { return (await api.post("/chat/admin/restrictions", input)).data; }
+export async function reviewAdminChatRestriction(id: string, input: { status?: "ACTIVE" | "REVOKED"; appealStatus?: "NONE" | "PENDING" | "ACCEPTED" | "REJECTED"; reason: string }) { return (await api.patch(`/chat/admin/restrictions/${encodeURIComponent(id)}`, input)).data; }
+export async function getAdminReportedChatFiles() { return (await api.get<AdminReportedChatFile[]>("/chat/admin/files")).data; }
+export async function getAdminChatHistory() { return (await api.get<AdminChatAuditEntry[]>("/chat/admin/history")).data; }
+export async function getAdminChatSettings() { return (await api.get<AdminChatSettings>("/chat/admin/settings")).data; }
+export async function saveAdminChatSettings(input: AdminChatSettings) { return (await api.put<AdminChatSettings>("/chat/admin/settings", input)).data; }
 export async function getAdminChallenges() { return (await api.get<AdminChallenge[]>("/admin/challenges")).data; }
 export async function getAdminChallengeStats() { return (await api.get<AdminChallengeStats>("/admin/challenges/stats")).data; }
 export async function createAdminChallenge(input: AdminChallengeInput) { return (await api.post<AdminChallenge>("/admin/challenges", input)).data; }

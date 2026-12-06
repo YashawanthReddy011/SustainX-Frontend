@@ -9,6 +9,7 @@ import { useAuth } from "../../hooks/useAuth";
 import api from "../../lib/api";
 import { getApiError, getEnvironmentalSummary, getMyEnvironmentalSubmissions, getProjects } from "../../services/platform.service";
 import type { EnvironmentalActivityType, EnvironmentalSubmission, EnvironmentalSummary, Project } from "../../types";
+import { getPublishedHomePage, type HomePageHighlight } from "../../lib/home-page";
 
 const environmentalSdgs = [6, 7, 12, 13, 14, 15];
 const cards: Array<{ type: EnvironmentalActivityType; title: string; description: string; unit: string; sdg: number; icon: typeof TreePine; field: keyof EnvironmentalSummary["totals"] }> = [
@@ -33,11 +34,13 @@ export default function EarthPage() {
 	const [summary, setSummary] = useState<EnvironmentalSummary | null>(null);
 	const [submissions, setSubmissions] = useState<EnvironmentalSubmission[]>([]);
 	const [projects, setProjects] = useState<Project[]>([]);
+	const [ecoGuardHighlights, setEcoGuardHighlights] = useState<HomePageHighlight[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [projectsLoading, setProjectsLoading] = useState(true);
 	const [submissionsLoading, setSubmissionsLoading] = useState(false);
 	const [error, setError] = useState("");
 	const [projectsError, setProjectsError] = useState("");
+	const [highlightsError, setHighlightsError] = useState("");
 	const [submissionsError, setSubmissionsError] = useState("");
 	const [activeType, setActiveType] = useState<EnvironmentalActivityType | null>(null);
 	const [analyticsMetric, setAnalyticsMetric] = useState<keyof EnvironmentalSummary["totals"]>("verifiedSubmissions");
@@ -58,12 +61,15 @@ export default function EarthPage() {
 			api.get("/ecoguard/overview"),
 			api.get("/ecoguard/stations"),
 			api.get("/ecoguard/alerts"),
+			getPublishedHomePage(),
 		]);
-		const [summaryResult, projectResult, submissionResult, overviewResult, stationsResult, alertsResult] = results;
+		const [summaryResult, projectResult, submissionResult, overviewResult, stationsResult, alertsResult, homePageResult] = results;
 		if (summaryResult.status === "fulfilled") setSummary(summaryResult.value);
 		else { setSummary(null); setError(getApiError(summaryResult.reason, "Environmental statistics are unavailable.")); }
 		if (projectResult.status === "fulfilled") setProjects(projectResult.value.items);
 		else { setProjects([]); setProjectsError(getApiError(projectResult.reason, "Environmental projects are unavailable.")); }
+		if (homePageResult.status === "fulfilled") { setEcoGuardHighlights(homePageResult.value.ecoGuardHighlights); setHighlightsError(""); }
+		else { setEcoGuardHighlights([]); setHighlightsError(getApiError(homePageResult.reason, "Published EcoGuard highlights are unavailable.")); }
 		if (submissionResult.status === "fulfilled") setSubmissions(submissionResult.value);
 		else { setSubmissions([]); setSubmissionsError(getApiError(submissionResult.reason, "Your activity submissions are unavailable.")); }
 		if (overviewResult.status === "fulfilled" && stationsResult.status === "fulfilled" && alertsResult.status === "fulfilled") {
@@ -118,8 +124,9 @@ export default function EarthPage() {
 			<Metric value={monitoring.overview ? String(monitoring.overview.activeAlerts) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Active alerts" description="Threshold or device-health conditions requiring attention." />
 			{monitoring.monitoringError && <p role="alert" className="sm:col-span-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]">{monitoring.monitoringError}</p>}
 		</section>
-		{(error || projectsError) && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]"><span>{error || projectsError}</span><button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-2 font-bold underline"><RefreshCw size={14} />Retry EcoGuard data</button></div>}
+		{(error || projectsError || highlightsError) && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]"><span>{error || projectsError || highlightsError}</span><button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-2 font-bold underline"><RefreshCw size={14} />Retry EcoGuard data</button></div>}
 		<section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards.map((card) => { const Icon = card.icon; const quantity = summary?.totals[card.field]; return <article key={card.type} className="sustain-card flex flex-col p-5 sm:p-6"><div className="flex items-start justify-between gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e5f4e9] text-[#0f5132]"><Icon size={23} /></span><span className="text-right"><strong className="block text-2xl font-black text-[#173526]">{loading ? "..." : error || typeof quantity !== "number" ? "Unavailable" : quantity.toLocaleString()}</strong><span className="text-[11px] font-semibold text-[#89968f]">{card.unit} verified</span></span></div><h2 className="mt-5 text-lg font-black text-[#173526]">{card.title}</h2><p className="mt-2 min-h-10 text-sm leading-5 text-[#68776f]">{card.description}</p><div className="mt-4 flex items-center justify-between gap-3"><Link href={`/sdgs/${card.sdg}`} className="badge badge-green">Explore SDG {card.sdg}</Link>{isAuthenticated ? <button type="button" onClick={() => setActiveType(card.type)} className="inline-flex items-center gap-1 text-sm font-bold text-[#0f5132]"><Plus size={15} />Submit</button> : <span className="text-xs font-semibold text-[#748179]">Log in from the navbar to submit</span>}</div></article>; })}</section>
+		{ecoGuardHighlights.length > 0 && <section className="mt-8"><div className="mb-4"><p className="section-label">PUBLISHED ECOGUARD CONTENT</p><h2 className="mt-2 text-xl font-black text-[#173526]">Learn and take part</h2><p className="mt-2 text-sm text-[#68776f]">Highlights managed by SustainX administrators. Verified totals above only include reviewed evidence.</p></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{ecoGuardHighlights.map((item) => <Link key={item.title} href={item.href || "/ecoguard"} className="sustain-card p-5 transition hover:-translate-y-0.5"><h3 className="font-black text-[#173526]">{item.title}</h3><p className="mt-2 text-sm leading-6 text-[#68776f]">{item.description}</p></Link>)}</div></section>}
 		<div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
 			<section className="sustain-card p-6"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><div className="flex items-center gap-2"><Activity size={19} className="text-[#0f5132]" /><h2 className="font-extrabold text-[#173526]">Verified environmental analytics</h2></div><p className="mt-1 text-xs text-[#7d8a82]">Each quantity stays in its own unit and is counted after review.</p></div><select value={analyticsMetric} onChange={(event) => setAnalyticsMetric(event.target.value as keyof EnvironmentalSummary["totals"])} aria-label="Select environmental metric" className="h-10 rounded-lg border border-[#d9e5dc] bg-white px-3 text-xs font-semibold text-[#405349]">{Object.entries(analyticsLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div><div className="mt-5 h-72">{summary && hasMonthlyData ? <ResponsiveContainer width="100%" height="100%"><BarChart data={summary.monthlyAnalytics}><CartesianGrid strokeDasharray="3 3" stroke="#e4ebe6" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#7b8981", fontSize: 12 }} /><YAxis allowDecimals={["litres", "kwh", "wasteKg"].includes(analyticsMetric)} axisLine={false} tickLine={false} tick={{ fill: "#7b8981", fontSize: 12 }} /><Tooltip /><Bar dataKey={analyticsMetric} name={analyticsLabels[analyticsMetric]} fill="#2e7c46" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer> : <p role={loading ? "status" : error ? "alert" : undefined} className="grid h-full place-items-center text-center text-sm text-[#68776f]">{loading ? "Loading verified environmental data..." : error ? "Environmental analytics are unavailable." : "No verified environmental data is available yet."}</p>}</div></section>
 			<section className="sustain-card p-6"><div className="flex items-center gap-2"><CheckCircle2 size={19} className="text-[#0f5132]" /><h2 className="font-extrabold text-[#173526]">My submissions</h2></div>{!isAuthenticated ? <p className="mt-4 text-sm text-[#68776f]">Log in from the top navigation to submit activities and track reviews.</p> : submissionsLoading ? <p className="mt-4 text-sm text-[#68776f]">Loading your submissions...</p> : submissionsError ? <div className="mt-4 text-sm text-[#a52b36]" role="alert">{submissionsError}<button type="button" onClick={() => void refresh()} className="ml-2 font-bold underline">Retry</button></div> : submissions.length ? <div className="mt-4 space-y-3">{submissions.slice(0, 6).map((submission) => <div key={submission.id} className="rounded-xl border border-[#e1ebe4] p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-bold text-[#405349]">{submission.title}</p><SubmissionStatus status={submission.status} /></div><p className="mt-1 text-xs text-[#87938d]">{submission.quantity} {submission.unit} | {submission.activityDate ? new Date(`${submission.activityDate.slice(0, 10)}T00:00:00`).toLocaleDateString() : "Date unavailable"}</p>{submission.reviewNote && <p className="mt-2 text-xs text-[#a52b36]">{submission.reviewNote}</p>}</div>)}</div> : <p className="mt-4 text-sm text-[#87938d]">No submissions yet.</p>}</section>

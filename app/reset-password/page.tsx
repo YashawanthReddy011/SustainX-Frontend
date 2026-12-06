@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
@@ -24,11 +25,12 @@ export default function ResetPasswordPage() {
 		if (password !== confirmPassword) { setError("Passwords do not match."); return; }
 		setLoading(true);
 		try {
-			const { data } = await api.post("/auth/reset-password", { email, code, password });
+			const { data } = await api.post<{ message?: string }>("/auth/reset-password", { email, code, password });
 			setMessage(data.message || "Password reset. You can sign in now.");
 			sessionStorage.removeItem("sustainx_password_reset_email");
-		} catch (e: any) {
-			setError(e?.response?.data?.error || "The code is invalid or expired. Request a new code and try again.");
+		} catch (cause: unknown) {
+			const response = axios.isAxiosError<{ error?: string }>(cause) ? cause.response : undefined;
+			setError(response?.data?.error || "The code is invalid or expired. Request a new code and try again.");
 		} finally {
 			setLoading(false);
 		}
