@@ -25,6 +25,16 @@ export default function LoginPage() {
 		}
 	}, []);
 
+	function finishLogin(data: any) {
+		if (data.user) {
+			if (data.user.role === "STUDENT" || data.user.role === "COMMUNITY") setAccountType(data.user.role);
+			localStorage.setItem("sustainx_user", JSON.stringify(data.user));
+		}
+		window.dispatchEvent(new Event("sustainx:auth-changed"));
+		const requested = new URLSearchParams(window.location.search).get("next");
+		window.location.href = safeReturnPath(requested);
+	}
+
 	async function handleLogin(event: FormEvent) {
 		event.preventDefault();
 		if (!accountType || accountType === "ADMIN") return;
@@ -33,14 +43,7 @@ export default function LoginPage() {
 
 		try {
 			const { data } = await api.post("/auth/login", { email, password, portal: accountType });
-
-			if (data.user) {
-				localStorage.setItem("sustainx_user", JSON.stringify(data.user));
-			}
-			window.dispatchEvent(new Event("sustainx:auth-changed"));
-
-			const requested = new URLSearchParams(window.location.search).get("next");
-			window.location.href = safeReturnPath(requested);
+			finishLogin(data);
 		} catch (err: any) {
 			if (err?.response?.status === 429) {
 				const seconds = Number(err?.response?.data?.retryAfterSeconds);
@@ -50,11 +53,22 @@ export default function LoginPage() {
 			}
 			const apiError = err?.response?.data?.error || err?.response?.data?.message;
 			const registeredAccountType = err?.response?.data?.registeredAccountType;
-			if (registeredAccountType === "STUDENT" || registeredAccountType === "COMMUNITY") {
+			if ((registeredAccountType === "STUDENT" || registeredAccountType === "COMMUNITY") && registeredAccountType !== accountType) {
 				setAccountType(registeredAccountType);
-				const registeredTypeLabel = registeredAccountType === "COMMUNITY" ? "Public / Community" : "Student";
-				setError(`Your account is registered as ${registeredTypeLabel}. The matching option is selected; sign in again.`);
-				return;
+				try {
+					const { data } = await api.post("/auth/login", { email, password, portal: registeredAccountType });
+					finishLogin(data);
+					return;
+				} catch (retryError: any) {
+					if (retryError?.response?.status === 429) {
+						const seconds = Number(retryError?.response?.data?.retryAfterSeconds);
+						const wait = seconds >= 60 ? `${Math.ceil(seconds / 60)} minute(s)` : `${Math.max(1, seconds)} seconds`;
+						setError(`Your account type was corrected, but there were too many sign-in attempts. Try again in ${wait}.`);
+						return;
+					}
+					setError(retryError?.response?.data?.error || "Your account type was corrected, but sign-in could not be completed. Please try again.");
+					return;
+				}
 			}
 			setError(apiError === "These credentials do not match the selected portal."
 				? "The selected account type does not match this account. Choose the type used at registration; Admin accounts continue through the Admin Portal."

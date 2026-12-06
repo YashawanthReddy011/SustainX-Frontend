@@ -12,6 +12,7 @@ const detailRoutes = [
 
 export default function RouteBreadcrumbs() {
 	const pathname = usePathname();
+	if (pathname.startsWith("/admin")) return null;
 	const parts = pathname.split("/").filter(Boolean);
 	const route = parts.length === 2 ? detailRoutes.find((item) => item.base === `/${parts[0]}`) : undefined;
 	if (!route) return null;

@@ -1,33 +1,17 @@
 "use client";
 
-import { FormEvent, useState, type ReactNode } from "react";
+import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { createProject, getApiError } from "../../services/platform.service";
+import { getSDGs } from "../../services/sdg.service";
 import type { Project } from "../../types";
 import ModalShell from "./ModalShell";
 
-const categories = ["Environment", "Education", "Community", "Health", "Technology", "Agriculture", "Water Conservation", "Other"] as const;
-const sdgs = [
-	"No Poverty",
-	"Zero Hunger",
-	"Good Health and Well-being",
-	"Quality Education",
-	"Gender Equality",
-	"Clean Water and Sanitation",
-	"Affordable and Clean Energy",
-	"Decent Work and Economic Growth",
-	"Industry, Innovation and Infrastructure",
-	"Reduced Inequalities",
-	"Sustainable Cities and Communities",
-	"Responsible Consumption and Production",
-	"Climate Action",
-	"Life Below Water",
-	"Life on Land",
-	"Peace, Justice and Strong Institutions",
-	"Partnerships for the Goals",
-];
+const categories = ["Water Conservation", "Environment", "Education", "Energy", "Community", "Health", "Technology", "Agriculture", "Other"] as const;
 
 export default function ProjectCreateModal({ onClose, onCreated, initialSdgId }: { onClose: () => void; onCreated: (project: Project) => void; initialSdgId?: number }) {
 	const defaultSdg = initialSdgId && initialSdgId >= 1 && initialSdgId <= 17 ? initialSdgId : 6;
+	const [sdgs, setSdgs] = useState<Array<{ id: number; title: string }>>([]);
+	const [sdgLoading, setSdgLoading] = useState(true);
 	const [form, setForm] = useState({
 		title: "",
 		sdgId: String(defaultSdg),
@@ -45,6 +29,19 @@ export default function ProjectCreateModal({ onClose, onCreated, initialSdgId }:
 	});
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
+
+	useEffect(() => {
+		let active = true;
+		getSDGs().then((items) => {
+			if (!active) return;
+			const options = items.map(({ id, title }) => ({ id, title }));
+			setSdgs(options);
+			setForm((current) => options.some((sdg) => String(sdg.id) === current.sdgId) ? current : { ...current, sdgId: String(options[0]?.id ?? "") });
+		})
+			.catch((cause) => { if (active) setError(getApiError(cause, "Published SDGs could not be loaded.")); })
+			.finally(() => { if (active) setSdgLoading(false); });
+		return () => { active = false; };
+	}, []);
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -85,7 +82,7 @@ export default function ProjectCreateModal({ onClose, onCreated, initialSdgId }:
 			<p className="rounded-xl bg-[#f1f8f3] p-3 text-xs leading-5 text-[#52655a]">New projects are saved as pending and appear publicly after admin review. The owner is added to the project team automatically.</p>
 			<Field label="Project title"><input required minLength={3} maxLength={150} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className={inputClass} placeholder="Smart Water Conservation System" /></Field>
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Field label="SDG"><select required value={form.sdgId} onChange={(event) => setForm({ ...form, sdgId: event.target.value })} className={inputClass}>{sdgs.map((title, index) => <option key={title} value={index + 1}>SDG {index + 1} - {title}</option>)}</select></Field>
+				<Field label="SDG"><select required disabled={sdgLoading || !sdgs.length} value={sdgs.some((sdg) => String(sdg.id) === form.sdgId) ? form.sdgId : String(sdgs[0]?.id ?? "")} onChange={(event) => setForm({ ...form, sdgId: event.target.value })} className={inputClass}>{sdgs.map((sdg) => <option key={sdg.id} value={sdg.id}>SDG {sdg.id} - {sdg.title}</option>)}</select></Field>
 				<Field label="Category"><select required value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as typeof categories[number] })} className={inputClass}>{categories.map((category) => <option key={category}>{category}</option>)}</select></Field>
 			</div>
 			<Field label="Description"><textarea required minLength={10} maxLength={5000} rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className={`${inputClass} h-auto py-3`} placeholder="A project to identify and reduce water wastage in colleges." /></Field>
@@ -103,7 +100,7 @@ export default function ProjectCreateModal({ onClose, onCreated, initialSdgId }:
 			<Field label="Skills required"><input required maxLength={1000} value={form.skillsRequired} onChange={(event) => setForm({ ...form, skillsRequired: event.target.value })} className={inputClass} placeholder="React, Node.js, MongoDB" /><span className="mt-1 block text-xs font-normal text-[#78857d]">Separate skills with commas.</span></Field>
 			<Field label="Expected impact"><textarea required minLength={3} maxLength={2000} rows={2} value={form.expectedImpact} onChange={(event) => setForm({ ...form, expectedImpact: event.target.value })} className={`${inputClass} h-auto py-3`} placeholder="Reduce water wastage" /></Field>
 			{error && <p role="alert" className="rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]">{error}</p>}
-			<div className="flex justify-end gap-3 border-t border-[#e7eee9] pt-4"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button disabled={loading} className="btn-primary">{loading ? "Submitting..." : "Submit for review"}</button></div>
+			<div className="flex justify-end gap-3 border-t border-[#e7eee9] pt-4"><button type="button" onClick={onClose} className="btn-secondary">Cancel</button><button disabled={loading || sdgLoading || sdgs.length === 0} className="btn-primary">{loading ? "Submitting..." : sdgLoading ? "Loading SDGs..." : "Submit for review"}</button></div>
 		</form>
 	</ModalShell>;
 }

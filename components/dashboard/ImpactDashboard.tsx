@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Activity, ArrowRight, Award, BarChart3, Bell, BookOpen, CheckCircle2, Clock3, Flag, FolderKanban, Leaf, LayoutDashboard, LogOut, MessageSquare, Settings, Target, Trophy, UserRound, Users, XCircle } from "lucide-react";
+import { Activity, ArrowRight, Award, BarChart3, Bell, CheckCircle2, Clock3, Flag, FolderKanban, Leaf, LogOut, Target, Trophy, Users, XCircle } from "lucide-react";
 import type { AdminDashboardData, DashboardData, Role } from "../../types";
 import ActivityCard from "../activity-card";
+import StudentSidebar from "./StudentSidebar";
 import { ActivityChart, SDGImpactChart } from "../charts";
 import { AdminActivityTrendChart, EnvironmentalMonthlyChart, MonthlyCountChart, ProjectProgressChart, StatusBreakdownChart } from "../charts/analytics";
 
@@ -35,24 +35,6 @@ export default function ImpactDashboard({
 	return <section className="min-h-screen bg-[#f5f8f6] py-8"><div className="page-container">{isStudent ? <div className="grid items-start gap-6 lg:grid-cols-[245px_minmax(0,1fr)]"><StudentSidebar name={name} onLogout={onLogout} /><div className="min-w-0">{dashboardContent}</div></div> : dashboardContent}</div></section>;
 }
 
-function StudentSidebar({ name, onLogout }: { name: string; onLogout: () => void }) {
-	const pathname = usePathname();
-	const items = [
-		{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-		{ label: "My Profile", href: "/student", icon: UserRound },
-		{ label: "My Projects", href: "/projects?mine=true", icon: FolderKanban },
-		{ label: "My Challenges", href: "/challenges?mine=true", icon: Target },
-		{ label: "My Submissions", href: "/dashboard#submissions", icon: Activity },
-		{ label: "Points & Badges", href: "/dashboard#points-badges", icon: Award },
-		{ label: "Achievements", href: "/certificates", icon: Trophy },
-		{ label: "Community Chat", href: "/chat", icon: MessageSquare },
-		{ label: "Notifications", href: "/dashboard#notifications", icon: Bell },
-		{ label: "Learn SDGs", href: "/sdgs", icon: BookOpen },
-		{ label: "Settings", href: "/settings", icon: Settings },
-	];
-	return <aside className="sustain-card overflow-hidden lg:sticky lg:top-24"><div className="bg-[#0b4129] p-5 text-white"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#a9cdb3]">Student account</p><p className="mt-2 truncate text-lg font-black">{name || "Student"}</p><span className="mt-2 inline-flex rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-[#d1e3d7]">STUDENT</span></div><nav aria-label="Student dashboard" className="grid gap-1 p-3 sm:grid-cols-2 lg:grid-cols-1">{items.map(({ label, href, icon: Icon }) => { const path = href.split("?")[0].split("#")[0]; const active = pathname === path; return <Link key={label} href={href} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold transition ${active ? "bg-[#e8f5eb] text-[#0f5132]" : "text-[#52645a] hover:bg-[#f3f8f4] hover:text-[#0f5132]"}`}><Icon size={16} /><span>{label}</span></Link>; })}</nav><div className="border-t border-[#e8eee9] p-3"><button type="button" onClick={onLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-[#8b3940] hover:bg-[#fff2f2]"><LogOut size={16} />Logout</button></div></aside>;
-}
-
 function StudentView({ data, onSubmitActivity }: { data: DashboardData; onSubmitActivity: () => void }) {
 	const stats = data.stats;
 	return <>
@@ -62,7 +44,7 @@ function StudentView({ data, onSubmitActivity }: { data: DashboardData; onSubmit
 		<div className="mt-6 grid gap-5 xl:grid-cols-2"><ActivityChart data={data.activityGrowth} /><SDGImpactChart data={data.sdgImpact} /></div>
 		<div className="mt-6 grid gap-5 xl:grid-cols-2"><ProjectProgressChart data={data.projectProgress} /><EnvironmentalMonthlyChart data={data.environmentalImpact.monthly} /></div>
 		<EnvironmentalTotals data={data.environmentalImpact} />
-		<div className="mt-6 grid gap-5 xl:grid-cols-[1fr_1.25fr]"><section className="sustain-card p-5"><div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="font-extrabold text-[#173526]">My challenges</h2><p className="mt-1 text-xs text-[#77857d]">Challenge registrations on your account</p></div><Link href="/challenges" className="text-xs font-bold text-[#0f5132]">Browse<ArrowRight size={13} className="ml-1 inline" /></Link></div>{data.joinedChallenges.length ? <div className="space-y-2">{data.joinedChallenges.map((challenge) => <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} key={challenge.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#f4f8f5] p-3 hover:bg-[#edf6ef]"><div className="min-w-0"><p className="truncate text-sm font-bold text-[#30483b]">{challenge.title}</p><p className="mt-1 text-[11px] text-[#87938c]">{challenge.participants.toLocaleString()} participants · {challenge.points.toLocaleString()} points</p></div><span className="badge badge-green">{challenge.status}</span></Link>)}</div> : <EmptyState>Join a challenge to see your registrations here.</EmptyState>}</section>
+		<div className="mt-6 grid gap-5 xl:grid-cols-[1fr_1.25fr]"><section className="sustain-card p-5"><div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="font-extrabold text-[#173526]">My challenges</h2><p className="mt-1 text-xs text-[#77857d]">Challenge registrations on your account</p></div><Link href="/challenges" className="text-xs font-bold text-[#0f5132]">Browse<ArrowRight size={13} className="ml-1 inline" /></Link></div>{data.joinedChallenges.length ? <div className="space-y-2">{data.joinedChallenges.map((challenge) => <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} key={challenge.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#f4f8f5] p-3 hover:bg-[#edf6ef]"><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-[#30483b]">{challenge.title}</p><p className="mt-1 text-[11px] text-[#87938c]">{challenge.participants.toLocaleString()} participants · {challenge.points.toLocaleString()} points</p><div className="mt-2 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#dfe9e1]"><div className="h-full rounded-full bg-[#4f9957]" style={{ width: `${challenge.progress}%` }} /></div><span className="text-[10px] font-bold text-[#718278]">{challenge.progress}%</span></div></div><span className="badge badge-green">{challenge.status}</span></Link>)}</div> : <EmptyState>Join a challenge to see your registrations here.</EmptyState>}</section>
 			<RecentActivities data={data} onSubmitActivity={onSubmitActivity} /></div>
 		<div className="mt-6"><Leaderboard data={data} /></div>
 	</>;

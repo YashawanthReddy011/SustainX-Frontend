@@ -1,0 +1,16 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, CheckCircle2, MapPin, RefreshCw } from "lucide-react";
+import { getApiError, getReports } from "../../../services/platform.service";
+import type { CommunityReport } from "../../../types";
+
+export default function CommunityImpactStoriesPage() {
+	const [reports, setReports] = useState<CommunityReport[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState("");
+	const [retry, setRetry] = useState(0);
+	useEffect(() => { let active = true; setLoading(true); getReports({ status: "RESOLVED", limit: 30 }).then((result) => { if (active) setReports(result.items); }).catch((cause) => { if (active) setError(getApiError(cause, "Unable to load verified community outcomes.")); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [retry]);
+	return <section className="section bg-[#f6faf7]"><div className="page-container max-w-5xl"><Link href="/community" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[#0f5132]"><ArrowLeft size={16} />Community overview</Link><header className="mb-7 rounded-[2rem] bg-[#103f2b] p-7 text-white sm:p-9"><p className="text-xs font-black uppercase tracking-[.16em] text-[#bee4c6]">VERIFIED COMMUNITY IMPACT</p><h1 className="mt-3 text-3xl font-black">Community Impact Stories</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#d1e3d7]">These updates come from reports with a verified resolution. Reports still under review are kept private.</p></header>{error && <p role="alert" className="mb-4 flex items-center justify-between rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]">{error}<button type="button" onClick={() => setRetry((value) => value + 1)} className="font-bold underline"><RefreshCw size={14} /> Retry</button></p>}{loading ? <div className="sustain-card p-6 text-sm text-[#718078]">Loading verified stories...</div> : reports.length ? <div className="grid gap-4 md:grid-cols-2">{reports.map((report) => <article key={report.id} className="sustain-card p-5"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e8f5eb] text-[#31804a]"><CheckCircle2 size={18} /></span><span className="badge badge-green">Verified resolution</span></div><h2 className="mt-4 text-lg font-black text-[#173526]">{report.title}</h2><p className="mt-2 text-sm leading-6 text-[#68776f]">{report.resolutionDetails || report.description}</p><p className="mt-3 flex items-center gap-1.5 text-xs text-[#87938c]"><MapPin size={13} />{report.location}{report.createdAt ? ` · ${new Date(report.createdAt).toLocaleDateString()}` : ""}</p>{report.sdgNumbers?.length ? <p className="mt-3 text-xs font-bold text-[#0f5132]">{report.sdgNumbers.map((number) => `SDG ${number}`).join(" · ")}</p> : null}<Link href={`/community/reports/${encodeURIComponent(report.id)}`} className="mt-4 inline-block text-sm font-bold text-[#0f5132]">View verified outcome →</Link></article>)}</div> : <div className="sustain-card p-10 text-center"><h2 className="font-black text-[#30483b]">No verified impact stories yet</h2><p className="mt-2 text-sm text-[#7b8881]">Verified outcomes will appear here after an administrator confirms a resolution.</p></div>}</div></section>;
+}

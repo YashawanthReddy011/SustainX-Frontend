@@ -1,13 +1,14 @@
 export function getAdminPortalLoginUrl() {
-	const configuredUrl = process.env.NEXT_PUBLIC_ADMIN_URL?.trim();
-	const baseUrl = configuredUrl || (typeof window === "undefined"
-		? "http://localhost:3001"
-		: `${window.location.protocol}//${window.location.hostname}:3001`);
-	const normalizedUrl = baseUrl.replace(/\/+$/, "");
-	const loginUrl = normalizedUrl.endsWith("/login") ? normalizedUrl : `${normalizedUrl}/login`;
-	const url = new URL(loginUrl);
+	const url = new URL(getAdminPortalUrl("login"));
 	url.searchParams.set("portal", "ADMIN");
 	return url.toString();
+}
+
+export function getAdminPortalUrl(path: string) {
+	const baseUrl = typeof window === "undefined"
+		? "http://localhost:3000"
+		: `${window.location.protocol}//${window.location.host}`;
+	return new URL(`/admin/${path.replace(/^\/+/, "").replace(/^admin\/+/, "")}`, baseUrl).toString();
 }
 
 export function navigateToAdminPortalLogin() {

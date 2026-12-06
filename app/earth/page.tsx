@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Activity, ArrowRight, Bird, CheckCircle2, CloudSun, Download, Droplets, Leaf, Plus, Recycle, RefreshCw, TreePine, Waves, Zap } from "lucide-react";
 import EnvironmentalSubmissionModal from "../../components/forms/EnvironmentalSubmissionModal";
 import { useAuth } from "../../hooks/useAuth";
+import api from "../../lib/api";
 import { getApiError, getEnvironmentalSummary, getMyEnvironmentalSubmissions, getProjects } from "../../services/platform.service";
 import type { EnvironmentalActivityType, EnvironmentalSubmission, EnvironmentalSummary, Project } from "../../types";
 
@@ -40,6 +41,12 @@ export default function EarthPage() {
 	const [submissionsError, setSubmissionsError] = useState("");
 	const [activeType, setActiveType] = useState<EnvironmentalActivityType | null>(null);
 	const [analyticsMetric, setAnalyticsMetric] = useState<keyof EnvironmentalSummary["totals"]>("verifiedSubmissions");
+	const [monitoring, setMonitoring] = useState<{
+		overview: { activeStations: number; environmentalReadings: number; activeAlerts: number } | null;
+		stations: Array<Record<string, unknown>>;
+		alerts: Array<Record<string, unknown>>;
+		monitoringError: string;
+	}>({ overview: null, stations: [], alerts: [], monitoringError: "" });
 
 	const refresh = useCallback(async () => {
 		setLoading(true); setProjectsLoading(true); setProjectsError(""); setError("");
@@ -48,14 +55,34 @@ export default function EarthPage() {
 			getEnvironmentalSummary(),
 			getProjects({ limit: 100 }),
 			isAuthenticated ? getMyEnvironmentalSubmissions() : Promise.resolve([] as EnvironmentalSubmission[]),
+			api.get("/ecoguard/overview"),
+			api.get("/ecoguard/stations"),
+			api.get("/ecoguard/alerts"),
 		]);
-		const [summaryResult, projectResult, submissionResult] = results;
+		const [summaryResult, projectResult, submissionResult, overviewResult, stationsResult, alertsResult] = results;
 		if (summaryResult.status === "fulfilled") setSummary(summaryResult.value);
 		else { setSummary(null); setError(getApiError(summaryResult.reason, "Environmental statistics are unavailable.")); }
 		if (projectResult.status === "fulfilled") setProjects(projectResult.value.items);
 		else { setProjects([]); setProjectsError(getApiError(projectResult.reason, "Environmental projects are unavailable.")); }
 		if (submissionResult.status === "fulfilled") setSubmissions(submissionResult.value);
 		else { setSubmissions([]); setSubmissionsError(getApiError(submissionResult.reason, "Your activity submissions are unavailable.")); }
+		if (overviewResult.status === "fulfilled" && stationsResult.status === "fulfilled" && alertsResult.status === "fulfilled") {
+			setMonitoring({
+				overview: overviewResult.value.data,
+				stations: stationsResult.value.data,
+				alerts: alertsResult.value.data,
+				monitoringError: "",
+			});
+		} else {
+			const monitoringFailure =
+				overviewResult.status === "rejected" ? overviewResult.reason :
+				stationsResult.status === "rejected" ? stationsResult.reason :
+				alertsResult.status === "rejected" ? alertsResult.reason : undefined;
+			setMonitoring((current) => ({ ...current, monitoringError: getApiError(
+				monitoringFailure,
+				"Environmental monitoring data is unavailable."
+			) }));
+		}
 		setLoading(false); setProjectsLoading(false); setSubmissionsLoading(false);
 	}, [isAuthenticated]);
 
@@ -85,6 +112,12 @@ export default function EarthPage() {
 			<div className="flex flex-col justify-between gap-6 md:flex-row md:items-end"><div><p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#c7efce]"><Leaf size={14} />EcoGuard | Environmental Impact</p><h1 className="mt-4 max-w-3xl text-3xl font-black leading-tight sm:text-5xl">Protect the systems that protect us.</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-[#d1e3d7] sm:text-base">Build environmental awareness through tree plantation, biodiversity records, water conservation and responsible consumption.</p><div className="mt-4 flex flex-wrap gap-2">{environmentalSdgs.map((sdg) => <Link key={sdg} href={`/sdgs/${sdg}`} className="rounded-full bg-[#0c663d] px-3 py-1 text-xs font-bold text-[#d5f2dc]">SDG {sdg}</Link>)}</div></div><div className="flex shrink-0 flex-col gap-2">{summary && <button type="button" onClick={exportReport} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-4 py-3 text-sm font-bold text-white"><Download size={16} />Export verified impact</button>}{isAuthenticated ? <button type="button" onClick={() => setActiveType("TREE_PLANTATION")} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0f5132]"><Plus size={16} />Add an environmental activity</button> : <span className="text-sm font-semibold text-[#d1e3d7]">Log in from the navbar to submit an activity.</span>}</div></div>
 		</header>
 		<div className="mb-7 grid gap-4 sm:grid-cols-3"><Metric value={String(sdgCount)} title="Environmental SDGs" description="Supported goals: 6, 7, 12, 13, 14 and 15." /><Metric value={statValue(summary?.totals.verifiedSubmissions, Boolean(error))} title="Verified activities" description="Only approved evidence contributes to these counts." /><Metric value={statValue(environmentalProjects.length, Boolean(projectsError) || projectsLoading)} title="Environmental projects" description="Published projects connected to an environmental SDG." /></div>
+		<section className="mb-7 grid gap-4 sm:grid-cols-3">
+			<Metric value={monitoring.overview ? String(monitoring.overview.activeStations) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Reporting stations" description="Stations connected by recent heartbeat or valid telemetry." />
+			<Metric value={monitoring.overview ? String(monitoring.overview.environmentalReadings) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Stored readings" description="Source records retained for environmental review." />
+			<Metric value={monitoring.overview ? String(monitoring.overview.activeAlerts) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Active alerts" description="Threshold or device-health conditions requiring attention." />
+			{monitoring.monitoringError && <p role="alert" className="sm:col-span-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]">{monitoring.monitoringError}</p>}
+		</section>
 		{(error || projectsError) && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]"><span>{error || projectsError}</span><button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-2 font-bold underline"><RefreshCw size={14} />Retry EcoGuard data</button></div>}
 		<section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards.map((card) => { const Icon = card.icon; const quantity = summary?.totals[card.field]; return <article key={card.type} className="sustain-card flex flex-col p-5 sm:p-6"><div className="flex items-start justify-between gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e5f4e9] text-[#0f5132]"><Icon size={23} /></span><span className="text-right"><strong className="block text-2xl font-black text-[#173526]">{loading ? "..." : error || typeof quantity !== "number" ? "Unavailable" : quantity.toLocaleString()}</strong><span className="text-[11px] font-semibold text-[#89968f]">{card.unit} verified</span></span></div><h2 className="mt-5 text-lg font-black text-[#173526]">{card.title}</h2><p className="mt-2 min-h-10 text-sm leading-5 text-[#68776f]">{card.description}</p><div className="mt-4 flex items-center justify-between gap-3"><Link href={`/sdgs/${card.sdg}`} className="badge badge-green">Explore SDG {card.sdg}</Link>{isAuthenticated ? <button type="button" onClick={() => setActiveType(card.type)} className="inline-flex items-center gap-1 text-sm font-bold text-[#0f5132]"><Plus size={15} />Submit</button> : <span className="text-xs font-semibold text-[#748179]">Log in from the navbar to submit</span>}</div></article>; })}</section>
 		<div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">

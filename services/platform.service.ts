@@ -1,7 +1,7 @@
 import api from "../lib/api";
-import type { Activity, AdminDashboardData, Certificate, Challenge, ChallengeListResponse, ChallengeStats, ChatConversation, ChatMessage, ChatModerationReport, ChatUser, CommunityReport, CommunityReportListResponse, CommunityReportStats, DashboardData, EnvironmentalSubmission, EnvironmentalSummary, Project, ProjectEvidence, ProjectListResponse, ProjectStats, Role } from "../types";
+import type { Activity, AdminDashboardData, Certificate, Challenge, ChallengeListResponse, ChallengeStats, ChatConversation, ChatMessage, ChatModerationReport, ChatUser, CommunityActivity, CommunityActivityRegistration, CommunityReport, CommunityReportListResponse, CommunityReportStats, DashboardData, EnvironmentalSubmission, EnvironmentalSummary, Project, ProjectEvidence, ProjectListResponse, ProjectStats, ReportCategory, ReportStatus, Role } from "../types";
 
-export async function getChallenges(filters?: { status?: string; sdg?: number; sdgId?: number; search?: string; difficulty?: string; sort?: string; page?: number; limit?: number; mine?: boolean; signal?: AbortSignal }) {
+export async function getChallenges(filters?: { status?: string; sdg?: number; sdgId?: number; search?: string; category?: string; difficulty?: string; sort?: string; page?: number; limit?: number; mine?: boolean; signal?: AbortSignal }) {
 	const { data } = await api.get<ChallengeListResponse | Challenge[]>("/challenges", { params: { ...filters, signal: undefined, ...(filters?.mine ? { mine: "1" } : {}) }, signal: filters?.signal });
 	if (Array.isArray(data)) return { items: data, pagination: { page: 1, limit: data.length, total: data.length, totalPages: 1 } };
 	return data;
@@ -18,7 +18,17 @@ export async function getChallenge(id: string) {
 }
 
 export async function joinChallenge(id: string) {
-	const { data } = await api.post<{ id: string; joined: boolean; participants: number }>(`/challenges/${encodeURIComponent(id)}/join`);
+	const { data } = await api.post<{ id: string; joined: boolean; participants: number; message: string }>(`/challenges/${encodeURIComponent(id)}/join`);
+	return data;
+}
+
+export async function updateChallengeTaskProgress(id: string, taskId: string, input: { completed: boolean; description?: string; evidenceUrls?: string[] }) {
+	const { data } = await api.patch(`/challenges/${encodeURIComponent(id)}/tasks/${encodeURIComponent(taskId)}`, input);
+	return data;
+}
+
+export async function resubmitChallengeSubmission(id: string, submissionId: string, input: { title: string; description: string; location?: string; evidenceUrl?: string; evidenceUrls?: string[]; measurableResult?: string; completionDate?: string; quantity?: number }) {
+	const { data } = await api.patch<Activity>(`/challenges/${encodeURIComponent(id)}/submissions/${encodeURIComponent(submissionId)}`, input);
 	return data;
 }
 
@@ -119,12 +129,18 @@ export async function getCommunityReportStats() {
 	return data;
 }
 
+export async function getReportCategories(includeInactive = false) {
+	const endpoint = includeInactive ? "/community/reports/admin/categories" : "/community/reports/categories";
+	const { data } = await api.get<ReportCategory[]>(endpoint, { params: includeInactive ? { includeInactive: "true" } : undefined });
+	return data;
+}
+
 export async function getCommunityReport(id: string) {
 	const { data } = await api.get<CommunityReport>(`/community/reports/${encodeURIComponent(id)}`);
 	return data;
 }
 
-export async function createReport(input: Pick<CommunityReport, "title" | "description" | "category" | "location"> & Partial<Pick<CommunityReport, "latitude" | "longitude" | "imageUrls" | "sdgNumbers">>) {
+export async function createReport(input: Pick<CommunityReport, "title" | "description" | "category" | "location"> & Partial<Pick<CommunityReport, "latitude" | "longitude" | "imageUrls" | "sdgNumbers" | "priority">>) {
 	const { data } = await api.post<CommunityReport>("/community/reports", input);
 	return data;
 }
@@ -141,6 +157,51 @@ export async function addReportComment(id: string, message: string) {
 
 export async function toggleReportUpvote(id: string) {
 	const { data } = await api.post<{ upvotes: number; upvoted: boolean }>(`/community/reports/${encodeURIComponent(id)}/upvote`);
+	return data;
+}
+
+export async function updateReportLifecycle(id: string, input: { status: ReportStatus; reviewNote?: string; publicUpdate?: string; publicUpdateVisible?: boolean; assignedTeam?: string; assignedToName?: string; resolutionDetails?: string; resolutionVerificationReason?: string; resolutionEvidenceUrl?: string; resolutionEvidencePublic?: boolean }) {
+	const { data } = await api.patch<CommunityReport>("/community/reports/" + encodeURIComponent(id) + "/status", input);
+	return data;
+}
+
+export async function reopenCommunityReport(id: string, reason: string) {
+	const { data } = await api.patch<CommunityReport>("/community/reports/" + encodeURIComponent(id) + "/reopen", { reason });
+	return data;
+}
+
+export async function addReporterInformation(id: string, description: string, addedInformation: string) {
+	const { data } = await api.patch<CommunityReport>("/community/reports/" + encodeURIComponent(id) + "/info", { description, addedInformation });
+	return data;
+}
+
+export async function getCommunityActivities() {
+	const { data } = await api.get<CommunityActivity[]>("/community/activities");
+	return data;
+}
+
+export async function getCommunityActivity(id: string) {
+	const { data } = await api.get<CommunityActivity>("/community/activities/" + encodeURIComponent(id));
+	return data;
+}
+
+export async function getCommunityActivityStats() {
+	const { data } = await api.get<{ activities: number; published: number; ongoing: number; upcoming: number; completed: number; registrations: number; verifiedRegistrations: number; volunteers: number }>("/community/activities/stats");
+	return data;
+}
+
+export async function getMyCommunityActivities() {
+	const { data } = await api.get<CommunityActivityRegistration[]>("/community/activities/my");
+	return data;
+}
+
+export async function registerForCommunityActivity(id: string) {
+	const { data } = await api.post<{ registration: CommunityActivityRegistration; message: string }>("/community/activities/" + encodeURIComponent(id) + "/register");
+	return data;
+}
+
+export async function submitCommunityActivityEvidence(id: string, description: string, evidenceUrls: string[]) {
+	const { data } = await api.post("/community/activities/" + encodeURIComponent(id) + "/evidence", { description, evidenceUrls });
 	return data;
 }
 
@@ -164,6 +225,10 @@ export async function createActivity(input: {
 	description: string;
 	location: string;
 	evidenceUrl?: string;
+	evidenceUrls?: string[];
+	measurableResult?: string;
+	completionDate?: string;
+	completedTaskIds?: string[];
 	quantity: number;
 	sdgId: number;
 	challengeId?: string;

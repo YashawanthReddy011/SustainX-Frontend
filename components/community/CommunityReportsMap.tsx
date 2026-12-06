@@ -26,7 +26,7 @@ export default function CommunityReportsMap({ reports, onSelect }: { reports: Co
 				const open = document.createElement("button"); open.type = "button"; open.textContent = "View report"; open.className = "mt-2 text-xs font-bold text-[#0f5132]"; open.addEventListener("click", () => onSelect(report.id));
 				popup.append(title, place, open); marker.bindPopup(popup); bounds.push([report.latitude, report.longitude]);
 			}
-			if (bounds.length > 0) nextMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
+			if (bounds.length > 0) nextMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 8 });
 			window.setTimeout(() => nextMap.invalidateSize(), 0);
 		}).catch(() => undefined);
 		return () => { cancelled = true; map?.remove(); };

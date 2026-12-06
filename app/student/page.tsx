@@ -5,12 +5,16 @@ import { useEffect, useState } from "react";
 import { BookOpen, Trophy, Activity, Award, ArrowRight, Target, Clock3 } from "lucide-react";
 import ActivityCard from "../../components/activity-card";
 import { useAuth } from "../../hooks/useAuth";
+import { useProjectRealtime } from "../../hooks/useProjectRealtime";
+import { useChallengeRealtime } from "../../hooks/useChallengeRealtime";
 import { getApiError, getDashboard } from "../../services/platform.service";
 import type { DashboardData } from "../../types";
 
 export default function StudentPage() {
-	const { isAuthenticated, loading: authLoading } = useAuth(); const [data, setData] = useState<DashboardData | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
-	useEffect(() => { if (authLoading) return; if (!isAuthenticated) { setLoading(false); return; } getDashboard().then(setData).catch((e) => setError(getApiError(e, "Unable to load your activities."))).finally(() => setLoading(false)); }, [authLoading, isAuthenticated]);
+	const { isAuthenticated, loading: authLoading } = useAuth(); const [data, setData] = useState<DashboardData | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [refreshKey, setRefreshKey] = useState(0);
+	useProjectRealtime(isAuthenticated, () => setRefreshKey((value) => value + 1));
+	useChallengeRealtime(isAuthenticated, () => setRefreshKey((value) => value + 1));
+	useEffect(() => { if (authLoading) return; if (!isAuthenticated) { setLoading(false); return; } setLoading(true); getDashboard().then(setData).catch((e) => setError(getApiError(e, "Unable to load your activities."))).finally(() => setLoading(false)); }, [authLoading, isAuthenticated, refreshKey]);
 	const stats = data?.stats;
 	return <section className="section bg-[#f7faf7]"><div className="page-container"><div className="mb-10"><div className="section-label"><BookOpen size={14} />EDUIMPACT</div><h1 className="mt-4 text-4xl font-black text-[#153426] md:text-5xl">Student Development</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[#68776f]">Learn, participate, submit activities and build a verified impact portfolio.</p></div>
 		{error && <p role="alert" className="mb-5 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]">{error}</p>}

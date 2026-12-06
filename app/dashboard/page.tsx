@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../hooks/useAuth";
+import { useProjectRealtime } from "../../hooks/useProjectRealtime";
+import { useChallengeRealtime } from "../../hooks/useChallengeRealtime";
 import ImpactDashboard from "../../components/dashboard/ImpactDashboard";
 import ActivitySubmitModal from "../../components/forms/ActivitySubmitModal";
 import { getAdminDashboard, getApiError, getDashboard } from "../../services/platform.service";
+import { getPublicSdgSocket } from "../../lib/sdg-socket";
 import type { AdminDashboardData, DashboardData } from "../../types";
 
 export default function DashboardPage() {
@@ -41,12 +44,24 @@ export default function DashboardPage() {
 			setRefreshing(false);
 		}
 	}, [user?.role]);
+	useProjectRealtime(isAuthenticated, () => { void refresh(); });
+	useChallengeRealtime(isAuthenticated, () => { void refresh(); });
 
 	useEffect(() => {
 		if (authLoading) return;
 		if (isAuthenticated) void refresh(true);
 		else { setData(null); setAdminData(null); setLoading(false); }
 	}, [authLoading, isAuthenticated, refresh]);
+
+	useEffect(() => {
+		if (!isAuthenticated) return;
+		const socket = getPublicSdgSocket();
+		if (!socket) return;
+		const refreshPublishedGoals = () => { void refresh(); };
+		socket.on("sdg:published", refreshPublishedGoals);
+		socket.on("sdg:archived", refreshPublishedGoals);
+		return () => { socket.off("sdg:published", refreshPublishedGoals); socket.off("sdg:archived", refreshPublishedGoals); };
+	}, [isAuthenticated, refresh]);
 
 	if (authLoading || loading) return <section className="section"><div className="page-container text-sm text-[#68776f]">Loading your dashboard…</div></section>;
 	if (!isAuthenticated) return <section className="section bg-[#f5f8f6]"><div className="page-container"><div className="sustain-card mx-auto max-w-xl p-8 text-center"><h1 className="text-2xl font-black text-[#173526]">Your impact dashboard</h1><p className="mt-3 text-sm leading-6 text-[#68776f]">Log in from the top navigation to see impact and analytics saved to your account.</p></div></div></section>;

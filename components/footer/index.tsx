@@ -7,7 +7,9 @@ import { usePageVisibility } from "../navigation/PageVisibilityProvider";
 
 export default function Footer() {
 	const { isVisible } = usePageVisibility();
-	const isHomePage = usePathname() === "/";
+	const pathname = usePathname();
+	if (pathname.startsWith("/admin")) return null;
+	const isHomePage = pathname === "/";
 	const platformLinks = [
 		{ label: "SDG Learning", href: "/sdgs", pageId: "sdgs" },
 		{ label: "Challenges", href: "/challenges", pageId: "challenges" },

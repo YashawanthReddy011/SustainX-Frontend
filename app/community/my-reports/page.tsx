@@ -5,10 +5,11 @@ import Link from "next/link";
 import { ArrowLeft, FileText, RefreshCw } from "lucide-react";
 import { getApiError, getMyReports } from "../../../services/platform.service";
 import { useAuth } from "../../../hooks/useAuth";
+import { getChatSocket } from "../../../lib/chat-socket";
 import type { CommunityReport, ReportStatus } from "../../../types";
 
 const pageSize = 12;
-const statuses = ["ALL", "SUBMITTED", "UNDER_REVIEW", "INVESTIGATING", "RESOLVED", "REJECTED"];
+const statuses = ["ALL", "PENDING_REVIEW", "NEEDS_INFO", "APPROVED", "UNDER_INVESTIGATION", "RESOLVED", "REJECTED"];
 
 export default function MyCommunityReportsPage() {
 	const { isAuthenticated, loading: authLoading } = useAuth();
@@ -25,6 +26,7 @@ export default function MyCommunityReportsPage() {
 		getMyReports({ status, page: pagination.page, limit: pageSize }).then((result) => { if (active) { setReports(result.items); setPagination(result.pagination); } }).catch((cause) => { if (active) setError(getApiError(cause, "Unable to load your community reports.")); }).finally(() => { if (active) setLoading(false); });
 		return () => { active = false; };
 	}, [authLoading, isAuthenticated, status, pagination.page, retryKey]);
+	useEffect(() => { const socket = getChatSocket(); if (!socket) return; const refresh = () => setRetryKey((value) => value + 1); socket.on("community:report-status-updated", refresh); socket.on("community:report-needs-info", refresh); socket.on("community:report-resolved", refresh); return () => { socket.off("community:report-status-updated", refresh); socket.off("community:report-needs-info", refresh); socket.off("community:report-resolved", refresh); }; }, []);
 
 	return <section className="section bg-[#f7faf7]"><div className="page-container max-w-5xl"><Link href="/community" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[#0f5132]"><ArrowLeft size={16} />Community</Link><header className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><p className="section-label"><FileText size={14} />REPORT TRACKING</p><h1 className="mt-4 text-3xl font-black text-[#153426]">My Reports</h1><p className="mt-2 text-sm text-[#68776f]">Track review updates and resolution details for issues you submitted.</p></div><Link href="/community/reports/new" className="btn-primary">Submit a report</Link></header>
 		{!authLoading && !isAuthenticated ? <div className="sustain-card p-8 text-center"><p className="text-sm text-[#68776f]">Log in from the top navigation to see and track your reports.</p></div> : <><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[#738178]">{loading ? "Loading..." : error ? "" : `${pagination.total.toLocaleString()} reports`}</p><select value={status} onChange={(event) => { setStatus(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} aria-label="Filter your reports by status" className="h-11 rounded-xl border border-[#d9e5dc] bg-white px-3 text-sm">{statuses.map((item) => <option key={item} value={item}>{item === "ALL" ? "All statuses" : labelStatus(item)}</option>)}</select></div>
@@ -35,4 +37,4 @@ export default function MyCommunityReportsPage() {
 }
 
 function labelStatus(status: string) { return status.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()); }
-function Status({ status }: { status: ReportStatus }) { const cls = status === "RESOLVED" ? "badge badge-green" : status === "REJECTED" ? "badge badge-red" : status === "SUBMITTED" ? "badge badge-blue" : "badge badge-yellow"; return <span className={cls}>{labelStatus(status)}</span>; }
+function Status({ status }: { status: ReportStatus }) { const cls = status === "RESOLVED" ? "badge badge-green" : status === "REJECTED" ? "badge badge-red" : status === "APPROVED" ? "badge badge-blue" : "badge badge-yellow"; return <span className={cls}>{labelStatus(status)}</span>; }

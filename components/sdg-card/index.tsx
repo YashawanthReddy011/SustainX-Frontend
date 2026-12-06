@@ -42,6 +42,7 @@ export default function SDGCard({ sdg }: { sdg: SDG }) {
 					</div>
 					{sdg.category && <span className="rounded-full bg-[#f0f6f1] px-3 py-1.5 text-xs font-bold text-[#4d6656]">{sdg.category}</span>}
 				</div>
+				{sdg.bannerImageUrl && <img src={sdg.bannerImageUrl} alt="" loading="lazy" className="mb-4 h-36 w-full rounded-xl object-cover" />}
 
 				<p className="mb-1 text-xs font-bold uppercase tracking-wider text-[#789087]">
 					SDG {sdg.id}
