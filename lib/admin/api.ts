@@ -1,4 +1,5 @@
 import axios from "axios";
+import { installApiRecovery } from "../api-recovery";
 
 function isLoopbackHost(hostname: string) {
 	return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
@@ -21,4 +22,5 @@ api.interceptors.response.use((response) => {
 	if (body && typeof body === "object" && body.success === true && "data" in body) response.data = body.data;
 	return response;
 }, (error) => Promise.reject(error));
+installApiRecovery(api, baseURL);
 export default api;
