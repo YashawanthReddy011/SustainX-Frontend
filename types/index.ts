@@ -29,6 +29,7 @@ export interface User {
 	name: string;
 	email: string;
 	role: Role;
+	isDemo?: boolean;
 	points?: number;
 	impactPoints?: number;
 	avatarUrl?: string;
@@ -112,6 +113,7 @@ export interface Challenge {
 	id: string;
 	slug?: string;
 	title: string;
+	isDemo?: boolean;
 	description: string;
 	objective?: string;
 	termsAndSafety?: string;
@@ -183,6 +185,7 @@ export interface AdminChallengeStats {
 export interface Activity {
 	id: string;
 	title: string;
+	isDemo?: boolean;
 	description: string;
 	sdgId: number;
 	userId?: string;
@@ -280,6 +283,7 @@ export interface Project {
 	id: string;
 	message?: string;
 	title: string;
+	isDemo?: boolean;
 	description: string;
 	sdgId: number;
 	ownerId?: string;
@@ -323,6 +327,7 @@ export interface Project {
 export interface ProjectEvidence {
 	id: string;
 	projectId: string;
+	isDemo?: boolean;
 	milestoneId?: string | null;
 	submittedBy?: string;
 	description: string;
@@ -353,6 +358,7 @@ export interface ProjectStats {
 export interface CommunityReport {
 	id: string;
 	title: string;
+	isDemo?: boolean;
 	description: string;
 	category: string;
 	priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";

@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import Navbar from '../components/navbar';
 import Footer from '../components/footer';
 import RouteBreadcrumbs from '../components/navigation/RouteBreadcrumbs';
+import DemoDataBanner from '../components/navigation/DemoDataBanner';
 import { PageVisibilityGate, PageVisibilityProvider } from '../components/navigation/PageVisibilityProvider';
 import { AuthProvider } from '../hooks/useAuth';
 
@@ -25,6 +26,7 @@ export default function RootLayout({
         <AuthProvider>
           <PageVisibilityProvider>
             <Navbar />
+            <DemoDataBanner />
             <RouteBreadcrumbs />
             <main><PageVisibilityGate>{children}</PageVisibilityGate></main>
             <Footer />

@@ -6,6 +6,7 @@ import {
 import Link from "next/link";
 
 import type { Project } from "../../types";
+import DemoDataBadge from "../navigation/DemoDataBadge";
 
 export default function ProjectCard({
 	project,
@@ -28,6 +29,7 @@ export default function ProjectCard({
 	return (
 		<div className="sustain-card sustain-card-hover overflow-hidden">
 			<div className="relative h-48 overflow-hidden bg-[#dcefe2]">
+				{project.isDemo && <DemoDataBadge className="absolute right-4 top-4 z-10" />}
 				{project.imageUrl ? (
 					<img
 						src={project.imageUrl}

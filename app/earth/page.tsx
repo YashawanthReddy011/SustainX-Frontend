@@ -96,6 +96,7 @@ export default function EarthPage() {
 
 	const environmentalProjects = useMemo(() => projects.filter((project) => (project.sdgNumbers ?? [project.sdgId]).some((sdg) => environmentalSdgs.includes(sdg))), [projects]);
 	const hasMonthlyData = Boolean(summary?.monthlyAnalytics.some((month) => month[analyticsMetric] > 0));
+	const hasDemoMonitoringData = monitoring.stations.some((station) => station.isDemo === true) || monitoring.alerts.some((alert) => alert.isDemo === true);
 	const sdgCount = summary?.sdgNumbers.length ?? environmentalSdgs.length;
 
 	function exportReport() {
@@ -119,9 +120,9 @@ export default function EarthPage() {
 		</header>
 		<div className="mb-7 grid gap-4 sm:grid-cols-3"><Metric value={String(sdgCount)} title="Environmental SDGs" description="Supported goals: 6, 7, 12, 13, 14 and 15." /><Metric value={statValue(summary?.totals.verifiedSubmissions, Boolean(error))} title="Verified activities" description="Only approved evidence contributes to these counts." /><Metric value={statValue(environmentalProjects.length, Boolean(projectsError) || projectsLoading)} title="Environmental projects" description="Published projects connected to an environmental SDG." /></div>
 		<section className="mb-7 grid gap-4 sm:grid-cols-3">
-			<Metric value={monitoring.overview ? String(monitoring.overview.activeStations) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Reporting stations" description="Stations connected by recent heartbeat or valid telemetry." />
-			<Metric value={monitoring.overview ? String(monitoring.overview.environmentalReadings) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Stored readings" description="Source records retained for environmental review." />
-			<Metric value={monitoring.overview ? String(monitoring.overview.activeAlerts) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Active alerts" description="Threshold or device-health conditions requiring attention." />
+			<Metric value={monitoring.overview ? String(monitoring.overview.activeStations) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Reporting stations" description={hasDemoMonitoringData ? "DEMO DATA: includes simulated stations." : "Stations connected by recent heartbeat or valid telemetry."} />
+			<Metric value={monitoring.overview ? String(monitoring.overview.environmentalReadings) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Stored readings" description={hasDemoMonitoringData ? "DEMO DATA: includes simulated readings." : "Source records retained for environmental review."} />
+			<Metric value={monitoring.overview ? String(monitoring.overview.activeAlerts) : (monitoring.monitoringError ? "Unavailable" : "Loading...")} title="Active alerts" description={hasDemoMonitoringData ? "DEMO DATA: includes simulated alerts." : "Threshold or device-health conditions requiring attention."} />
 			{monitoring.monitoringError && <p role="alert" className="sm:col-span-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]">{monitoring.monitoringError}</p>}
 		</section>
 		{(error || projectsError || highlightsError) && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fff0f1] p-3 text-sm text-[#a52b36]"><span>{error || projectsError || highlightsError}</span><button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-2 font-bold underline"><RefreshCw size={14} />Retry EcoGuard data</button></div>}

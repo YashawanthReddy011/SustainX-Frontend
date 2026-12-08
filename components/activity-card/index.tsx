@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import type { Activity } from "../../types";
+import DemoDataBadge from "../navigation/DemoDataBadge";
 
 function StatusIcon({ status }: { status: Activity["status"] }) {
 	if (status === "VERIFIED") {
@@ -47,6 +48,7 @@ export default function ActivityCard({
 					<h3 className="text-lg font-extrabold text-[#183829]">
 						{activity.title}
 					</h3>
+					{activity.isDemo && <DemoDataBadge className="mt-2" />}
 
 					<p className="mt-2 max-w-2xl text-sm leading-6 text-[#68766e]">
 						{activity.description}
